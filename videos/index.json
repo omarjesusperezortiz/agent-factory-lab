@@ -337,5 +337,23 @@
     "page": "2026-11-25-agent-desktop-accessibility-tree-computer-use/",
     "slug": "agent-desktop-accessibility-tree-computer-use",
     "transcript": true
+  },
+  {
+    "id": "GWbUQIov-dU",
+    "channel": "AI LABS",
+    "date": "2026-11-27",
+    "title": "3 Insane Ways To Actually Build Beautiful Websites Using Codex",
+    "summary": "In a video made in partnership with OpenAI that also promotes the channel's paid community, AI LABS shows three Codex workflows for animated landing pages: expanding a code-made motion video, building scroll-driven Three.js scenes, and adapting another site's animations from a screen recording. The idea worth keeping is to give the agent visual checks on its own work: screenshot each 3D object from every side, and record the page scrolling, then inspect 20 frames per second to catch brief motion bugs. The quality claims rest on the channel's own coffee shop and construction demos and its own testing, and the presenters note that minor animation bugs and manual adjustments can remain.",
+    "tags": [
+      "visual-verification",
+      "codex",
+      "agent-skills",
+      "frontend-generation",
+      "sub-agents"
+    ],
+    "score": 3,
+    "page": null,
+    "slug": "codex-animated-websites-visual-checks",
+    "transcript": true
   }
 ]
