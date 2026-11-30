@@ -355,5 +355,23 @@
     "page": null,
     "slug": "codex-animated-websites-visual-checks",
     "transcript": true
+  },
+  {
+    "id": "c23zV72oegc",
+    "channel": "AI LABS",
+    "date": "2026-11-29",
+    "title": "Anthropic Says You Don't Need Agents Anymore (Do This Now)",
+    "summary": "The video relays Anthropic guidance: default to one main session, and add a sub-agent only to keep unneeded detail out of its context, run independent jobs in parallel, or separate clashing tools and instructions. Split work by context rather than role, keeping review separate. The idea worth keeping is to run the same 10 real tasks more than once before and after each setup change, such as folding a sub-agent into the main session, and check which ones broke.",
+    "tags": [
+      "multi-agent-orchestration",
+      "subagents",
+      "context-management",
+      "evals",
+      "claude-code"
+    ],
+    "score": 4,
+    "page": "2026-11-29-when-subagents-are-worth-their-cost/",
+    "slug": "when-subagents-are-worth-their-cost",
+    "transcript": true
   }
 ]

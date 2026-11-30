@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When a subagent is worth its cost, and when to fold it back in</title>
+<style>
+:root { --bg:#f4f4f2; --fg:#151515; --muted:#666; --accent:#b4532f; --line:#ddd; --panel:#fff;
+  --sans:"Inter", ui-sans-serif, system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a6b; --line:#262a2c; --panel:#141719; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a6b; --line:#262a2c; --panel:#141719; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+main { max-width:1180px; margin:0 auto; padding:32px 16px 64px; display:grid; gap:18px; }
+h1 { margin:0; font-size:28px; letter-spacing:-.02em; } .lede { color:var(--muted); max-width:72ch; margin:0; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { background:var(--panel); border:0; border-right:1px solid var(--line); padding:6px 12px; cursor:pointer; color:var(--muted); font:inherit; font-size:13px; }
+.seg button[aria-pressed="true"] { color:var(--fg); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.play { font:inherit; font-size:13px; font-weight:600; background:var(--accent); color:var(--bg); border:0; border-radius:8px; padding:7px 13px; cursor:pointer; }
+.cap { border-left:3px solid var(--accent); padding:4px 0 4px 14px; max-width:80ch; } .cap p { margin:0 0 4px; } .cap small { color:var(--muted); }
+
+/* ---- stage: always dark, its own tokens; every class is prefixed .x ---- */
+.x { --c:#d97757; --card:#1c1c1c; --card2:#232323; --ln:#2e2e2e; --tx:#ececec; --mu:#8d8d8d; --gr:#7bd88f; --yl:#e8c468; --rd:#f0716a;
+  background:#0e0e0e; color:var(--tx); border:1px solid #222; border-radius:14px; min-height:420px; padding:26px; position:relative; overflow:hidden;
+  display:grid; align-content:center; }
+.x .vc { background:var(--card); border:1px solid var(--ln); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+.x .vi { opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; } .x .vi.on { opacity:1; transform:none; }
+.x .row { display:flex; gap:22px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.x .mu { color:var(--mu); } .x .co { color:var(--c); } .x .gr { color:var(--gr); } .x .mono { font-family:var(--mono); }
+.x .pill { display:inline-flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--ln); border-radius:99px; padding:6px 14px; font-weight:600; font-size:14px; }
+.x .win-h { display:flex; align-items:center; gap:6px; padding:9px 12px; border-bottom:1px solid var(--ln); }
+.x .win-h i { width:9px; height:9px; border-radius:50%; background:#ff5f57; } .x .win-h i:nth-child(2) { background:#febc2e; } .x .win-h i:nth-child(3) { background:#28c840; }
+.x .win-h span { margin:0 auto; font:11px var(--mono); color:var(--mu); }
+/* archetype: terminal */  .x .term { width:260px; font:12.5px var(--mono); } .x .term .b { padding:10px 14px; display:grid; gap:8px; min-height:90px; }
+/* archetype: bars */      .x .bars { display:flex; align-items:flex-end; gap:6px; height:130px; padding:14px 18px; } .x .bars i { flex:1; height:0; background:#2f9e7a; border-radius:3px 3px 0 0; transition:height .6s cubic-bezier(.2,.8,.2,1); }
+/* archetype: gauge */     .x .gauge { position:relative; width:90px; height:260px; } .x .gauge .rail { position:absolute; left:10px; top:0; bottom:0; width:2px; background:#333; }
+  .x .gauge .fill { position:absolute; left:10px; bottom:0; width:2px; height:0; background:var(--c); transition:height 1s ease; }
+  .x .gauge .dot { position:absolute; left:6px; bottom:0; width:10px; height:10px; border-radius:50%; background:var(--c); transition:bottom 1s ease; }
+  .x .gauge .lab { position:absolute; left:22px; bottom:-6px; font-size:13px; white-space:nowrap; transition:bottom 1s ease; }
+/* archetype: chain */     .x .chain { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .x .node { width:96px; height:84px; display:grid; place-items:center; align-content:center; gap:4px; position:relative; font-size:12px; color:var(--mu); text-align:center; transition:border-color .3s; }
+  .x .node .ck { position:absolute; top:-6px; right:-6px; width:16px; height:16px; border-radius:50%; background:var(--gr); color:#0e0e0e; font-size:10px; display:grid; place-items:center; transform:scale(0); transition:transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .x .node.run { border-color:var(--c); } .x .node.on { border-color:#2f5a3a; } .x .node.on .ck { transform:scale(1); }
+/* archetype: meter */     .x .meter { width:min(520px,100%); padding:12px 16px; display:flex; gap:14px; align-items:center; font-size:13px; }
+  .x .meter .segs { flex:1; display:grid; grid-auto-flow:column; gap:5px; } .x .meter .segs i { height:8px; border-radius:99px; background:#2a2a2a; transition:background .3s; } .x .meter .segs i.on { background:var(--gr); }
+@media (max-width:760px) { .x { padding:18px 14px; min-height:0; } .x .gauge { height:170px; } }
+
+.top { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:13px; } a { color:var(--accent); }
+h2 { margin:18px 0 0; font-size:19px; } code { font-family:var(--mono); font-size:.88em; overflow-wrap:anywhere; }
+.fs-tbl { border-collapse:collapse; width:100%; font-size:14px; } .fs-tbl th, .fs-tbl td { text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--line); } .fs-tbl td:first-child { font-weight:600; width:24%; }
+.fs-src { margin:0; padding-left:20px; display:grid; gap:8px; font-size:14px; }
+.x { min-height:440px; } .x > * { min-width:0; }
+.x .fs-col { display:grid; gap:18px; justify-items:center; width:100%; }
+.x .fs-note { color:var(--mu); font-size:13px; text-align:center; min-height:20px; margin:0; }
+.x .fs-h { font-weight:700; font-size:14px; display:flex; gap:8px; align-items:center; }
+.x .fs-bot { flex:none; width:26px; height:17px; fill:var(--c); }
+/* 1 telephone */
+.x .fs-tel { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; width:min(880px,100%); }
+.x .fs-hand { padding:14px; display:grid; gap:7px; align-content:start; opacity:.25; transition:opacity .4s, border-color .4s; } .x .fs-hand.on { opacity:1; border-color:#5b3a2c; }
+.x .fs-fact { font:12px var(--mono); padding:4px 8px; border-radius:6px; background:var(--card2); opacity:0; transform:translateX(-16px); transition:opacity .4s, transform .4s; } .x .fs-fact.on { opacity:1; transform:none; }
+.x .fs-fact.fs-gone { background:none; border:1px dashed #5a3532; color:#8b5652; text-decoration:line-through; }
+.x .fs-use { width:min(880px,100%); padding:12px 16px; display:grid; gap:8px; font:12.5px var(--mono); }
+.x .fs-track { height:14px; background:#35324c; border-radius:3px; display:flex; overflow:hidden; } .x .fs-track i { width:0; background:#b4a9f5; border-right:1px solid #0e0e0e; transition:width .6s; } .x .fs-track i.fs-re { background:var(--c); }
+/* 2 one loop */
+.x .fs-vs { display:grid; grid-template-columns:1fr 1fr; gap:22px; width:min(940px,100%); } .x .fs-pn { padding:18px; display:grid; gap:14px; align-content:start; justify-items:center; }
+.x .fs-relay { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; } .x .fs-stop { padding:9px 10px; font-size:13px; background:var(--card2); border:1px solid var(--ln); border-radius:9px; display:flex; gap:6px; align-items:center; transition:border-color .3s; } .x .fs-stop.on { border-color:var(--c); }
+.x .fs-idle { font:12px var(--mono); color:var(--yl); }
+.x .fs-ring { width:170px; height:170px; } .x .fs-ring path { fill:none; stroke:var(--c); stroke-width:4; stroke-linecap:round; stroke-dasharray:408; stroke-dashoffset:408; transition:stroke-dashoffset 1.3s linear; } .x .fs-ring text { fill:var(--tx); font:700 13px var(--sans); text-anchor:middle; }
+.x .fs-todo { font:12.5px var(--mono); display:grid; gap:6px; width:100%; } .x .fs-todo div { color:var(--mu); } .x .fs-todo div.fs-ok { color:var(--gr); } .x .fs-todo div.fs-new { color:var(--yl); }
+/* 3 turnstile */
+.x .fs-gates { display:grid; gap:9px; width:min(900px,100%); }
+.x .fs-line { display:grid; grid-template-columns:200px repeat(3,1fr) 130px; gap:8px; align-items:center; font-size:13px; }
+.x .fs-line.fs-head { color:var(--mu); font-size:12px; align-items:end; text-align:center; } .x .fs-who { padding:9px 11px; display:flex; gap:8px; align-items:center; font-weight:600; }
+.x .fs-slot { height:36px; border-radius:8px; border:1px dashed #333; display:grid; place-items:center; color:#555; transition:background .3s, border-color .3s, color .3s; } .x .fs-slot.fs-no { color:var(--rd); } .x .fs-slot.fs-yes { background:#1d3323; border:1px solid #3d7049; color:var(--gr); }
+.x .fs-out { opacity:0; transform:translateX(-8px); transition:opacity .3s, transform .3s; font-weight:700; } .x .fs-out.on { opacity:1; transform:none; }
+/* 4 territory */
+.x .fs-map { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; width:min(800px,100%); }
+.x .fs-page { padding:12px; min-height:176px; display:grid; gap:9px; align-content:start; transition:border-color .4s, opacity .4s; opacity:.35; } .x .fs-page.on { opacity:1; } .x .fs-page.fs-hit { border-color:var(--rd); }
+.x .fs-wf { height:15px; border-radius:4px; background:#333; } .x .fs-wf.fs-b { height:24px; background:var(--c); }
+.x .fs-crew { display:flex; gap:6px; flex-wrap:wrap; min-height:34px; align-items:center; } .x .fs-chip { display:inline-flex; gap:6px; align-items:center; padding:4px 8px; border-radius:8px; background:var(--card2); border:1px solid var(--ln); font-size:12px; }
+.x .fs-ret { font:12px var(--mono); color:var(--gr); opacity:0; transition:opacity .4s; } .x .fs-ret.on { opacity:1; }
+/* 5 merge and wall */
+.x .fs-pairs { display:grid; gap:30px; width:min(640px,100%); } .x .fs-pair { display:grid; gap:10px; } .x .fs-tw { display:flex; justify-content:center; align-items:stretch; gap:120px; position:relative; transition:gap .9s cubic-bezier(.5,0,.2,1); }
+.x .fs-tw .vc { padding:14px; width:170px; display:grid; gap:6px; justify-items:center; font-weight:600; text-align:center; transition:border-radius .5s, border-color .5s; } .x .fs-tw.fs-join { gap:0; } .x .fs-tw.fs-join .vc:first-child { border-radius:12px 0 0 12px; border-color:var(--c); border-right:0; } .x .fs-tw.fs-join .vc:last-child { border-radius:0 12px 12px 0; border-color:var(--c); border-left:0; }
+.x .fs-wall { position:absolute; left:50%; top:50%; width:4px; height:0; margin-left:-2px; background:var(--gr); border-radius:3px; transform:translateY(-50%); transition:height .6s; } .x .fs-wall.on { height:112%; }
+.x .fs-sm { font-size:12px; color:var(--mu); font-weight:400; }
+/* 6 backpack */
+.x .fs-packs { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; width:min(920px,100%); align-items:end; } .x .fs-pack { display:grid; gap:10px; justify-items:center; text-align:center; } .x .fs-load { display:flex; flex-direction:column-reverse; width:100%; min-height:236px; }
+.x .fs-it { max-height:0; opacity:0; overflow:hidden; font-size:12.5px; background:var(--card2); border-radius:7px; transition:max-height .5s, opacity .5s, margin .5s; white-space:nowrap; } .x .fs-it span { display:block; padding:8px; } .x .fs-it.on { max-height:40px; opacity:1; margin-top:5px; } .x .fs-it.fs-k { background:#43291f; } .x .fs-it.fs-ca { background:#1d3323; color:var(--gr); }
+/* 7 ten tasks */
+.x .fs-test { display:grid; grid-template-columns:repeat(3,auto); gap:34px; justify-content:center; align-items:start; } .x .fs-run { display:grid; gap:10px; justify-items:center; font-size:13px; } .x .fs-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; } .x .fs-t { width:74px; padding:6px 10px; border-radius:99px; background:var(--card2); border:1px solid var(--ln); display:flex; justify-content:space-between; font:13px var(--mono); transition:background .3s, border-color .3s; } .x .fs-t b { color:var(--gr); opacity:0; } .x .fs-t.on b { opacity:1; } .x .fs-t.fs-bad { background:#3a1d1c; border-color:var(--rd); } .x .fs-t.fs-bad b { color:var(--rd); }
+@media (max-width:760px) {
+  .x .fs-tel { grid-template-columns:1fr 1fr; gap:10px; } .x .fs-hand { padding:10px; } .x .fs-fact { font-size:11px; padding:3px 6px; } .x .fs-vs { grid-template-columns:1fr; }
+  .x .fs-line { grid-template-columns:repeat(3,1fr); gap:6px; } .x .fs-line.fs-head > :first-child, .x .fs-line.fs-head > :last-child { display:none; } .x .fs-line:not(.fs-head) > :first-child { grid-column:1/3; padding:6px 8px; font-size:12px; } .x .fs-out { grid-column:3; grid-row:1; font-size:12px; text-align:right; } .x .fs-slot { height:26px; }
+  .x .fs-map { gap:6px; } .x .fs-page { padding:8px; } .x .fs-page .fs-h { font-size:11px; } .x .fs-chip { font-size:10px; padding:3px 5px; } .x .fs-ret { font-size:10px; } .x .fs-chip .fs-bot { display:none; }
+  .x .fs-tw { gap:44px; } .x .fs-tw .vc { width:138px; padding:10px; } .x .fs-packs { gap:8px; } .x .fs-it { font-size:10px; } .x .fs-it span { padding:7px 2px; } .x .fs-pack { font-size:12px; align-content:end; }
+  .x .fs-test { gap:10px; } .x .fs-grid { grid-template-columns:1fr; gap:4px; } .x .fs-t { width:66px; padding:3px 8px; }
+  .fs-tbl, .fs-tbl tbody, .fs-tbl tr, .fs-tbl td { display:block; } .fs-tbl thead { display:none; } .fs-tbl td:first-child { width:auto; border:0; padding-bottom:0; }
+}
+</style>
+
+<main>
+  <nav class="top"><a href="../../research/#videos">← Video feed</a><a href="https://www.youtube.com/watch?v=c23zV72oegc" target="_blank" rel="noopener">▶ Watch the video (AI LABS, 14:49)</a></nav>
+  <h1>When a subagent is worth its cost, and when to fold it back in</h1>
+  <p class="lede">Each subagent starts from scratch, spends its own share of your usage and hands back only a summary. AI LABS turns an Anthropic article into a setup order: keep the work in one main session, give a job its own agent only when it passes one of three cases, and test every change. The title overstates it: the video keeps subagents for side work, parallel work and review. Running example: a store app, <code>my-store</code>, and the request "Add checkout to my store".</p>
+  <div class="ctl"><div class="seg" id="steps"></div><button type="button" class="play" id="play">▶ Play all</button></div>
+  <div class="x" id="stage"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+
+  <h2>What this means for us</h2>
+  <table class="fs-tbl"><thead><tr><th>Idea</th><th>What to do in the factory</th></tr></thead><tbody>
+    <tr><td>Make each agent justify itself</td><td>List every agent next to the case it passes: work the main session won't need again, parallel work on a clean context, or tools and instructions that conflict. No case means fold it into the main session, usually as a skill.</td></tr>
+    <tr><td>Cut along the app, not the role</td><td>Replace "frontend agent" and "styling agent" with one owner per page or component. If two agents would edit the same files, they should be one.</td></tr>
+    <tr><td>Keep the reviewer apart</td><td>It sees the diff and its review skill, without the builder's reasoning. The main session then checks each finding against the code before merging.</td></tr>
+    <tr><td>Pack each agent lightly</td><td>Set <code>skills</code> to preload the one it needs and block the others: the docs say preloading alone doesn't stop it calling more. <code>omitClaudeMd: true</code> drops project rules (v2.1.271+), and <code>model: haiku</code> suits simple jobs. Use a fork when the job needs what the session already knows.</td></tr>
+    <tr><td>Trim what loads every time</td><td>Run <code>/doctor prompt-audit</code> for stale or clashing rules and <code>/skill-doctor</code> for skills that cost context and never get used. Delete any <code>CLAUDE.md</code> line Claude would work out alone.</td></tr>
+    <tr><td>Ask "can you undo it?"</td><td>Lydia Hallie's test (Claude Code team). Wrong code can be fixed, so guidance is enough. Deleted work or a leaked key can't: use a deny rule, which is checked before other permission rules, or a hook for what a deny rule can't describe.</td></tr>
+    <tr><td>Migrate one agent at a time</td><td>Build a small test, fold in one subagent (start with the coupled pairs you use most), rerun the same ten tasks several times, and bring the agent back only if the folded version does worse.</td></tr>
+  </tbody></table>
+
+  <h2>Sources</h2>
+  <ul class="fs-src">
+    <li><a href="https://www.youtube.com/watch?v=c23zV72oegc" target="_blank" rel="noopener">Anthropic Says You Don't Need Agents Anymore (Do This Now)</a>, AI LABS (YouTube, 14:49). Source for every claim not credited below. It includes a Stape sponsor segment (3:40–4:41), left out here.</li>
+    <li><a href="https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop" target="_blank" rel="noopener">Building agents: When to fold subagents into your main agent loop</a>, Anthropic, dated October 22, 2026 on screen. <b>The article could not be opened for this page</b>: quotes come from what the video shows on screen, and everything else attributed to Anthropic is as the video reports it.</li>
+    <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code docs: subagents</a>. Read in part through an automated fetch. Source for what a subagent loads at start, <code>skills</code>, <code>omitClaudeMd</code>, <code>model</code> and forks reusing the parent's prompt cache.</li>
+  </ul>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = (el, sel) => el.querySelectorAll(sel).forEach(n => n.classList.add('on'));
+  const count = (node, to, ms, fmt = v => v) => { if (reduced) { node.textContent = fmt(to); return; } const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / ms); node.textContent = fmt(Math.round(to * p)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const win = url => `<div class="win-h"><i></i><i></i><i></i><span>${url}</span></div>`;
+
+  const bot = '<svg class="fs-bot" viewBox="0 0 26 17" aria-hidden="true"><path d="M4 0h18v5h4v4h-4v4h-1v4h-2v-4h-2v4h-2v-4h-4v4H9v-4H7v4H5v-4H4V9H0V5h4z"/><path d="M8 4h2v3H8zM16 4h2v3h-2z" fill="#0e0e0e"/></svg>';
+  const FACTS = ['cart totals', 'form fields', 'EU tax rule', 'retry on fail', 'guest users'];
+  const LEFT = [5, 4, 3, 2];
+  const CASES = [['test writer', 0], ['3 page builders', 1], ['tool-confused agent', 2], ['design agent', -1], ['styling agent', -1]];
+  const pageCard = (n, i) => `<div class="vc fs-page" data-p="${i}"><div class="fs-h">${n}</div><div class="fs-wf"></div><div class="fs-wf" style="width:70%"></div><div class="fs-wf fs-b"></div><div class="fs-crew"></div><div class="fs-ret">↩ short summary</div></div>`;
+  const tests = () => Array.from({ length:10 }, (_, i) => `<div class="fs-t">${i + 1}<b>✓</b></div>`).join('');
+  const pack = (n, sub, items) => `<div class="fs-pack"><div class="fs-load">${items.map(([s, c]) => `<div class="fs-it ${c || ''}"><span>${s}</span></div>`).join('')}</div>${bot}<div><b>${n}</b><div class="fs-sm">${sub}</div></div></div>`;
+
+  const SCENES = [
+    { k:'Telephone', cap:'<p><b>Split one job into steps and detail leaks at every handoff.</b> Each agent starts from scratch, rereads files you already paid for, and gets only a summary of the step before. The article shown on screen calls it a "telephone game", with "each handoff degrading fidelity".</p><small>The five checkout details and the bar sizes are illustrative. Of one customer test, the video says a single agent ran about twice as fast as many.</small>',
+      html:() => `<div class="fs-col"><div class="fs-tel">${['Plan', 'Build', 'Test', 'Ship'].map((n, a) => `<div class="vc fs-hand"><div class="fs-h">${bot}${n}</div><div class="fs-sm">${a ? 'gets a summary' : 'does the real work'}</div>${FACTS.map((f, i) => `<div class="fs-fact ${i >= LEFT[a] ? 'fs-gone' : ''}">${f}</div>`).join('')}</div>`).join('')}</div>
+        <div class="vc fs-use"><div>Usage: <span style="color:#b4a9f5">■ work</span> <span class="co">■ reading the same files again</span></div><div class="fs-track">${'<i></i><i class="fs-re"></i>'.repeat(4)}</div></div></div>`,
+      run:(t, el) => {
+        const h = el.querySelectorAll('.fs-hand'), b = el.querySelectorAll('.fs-track i');
+        h.forEach((n, a) => { t(() => { n.classList.add('on'); b[a * 2].style.width = '12%'; if (a) b[a * 2 + 1].style.width = '13%'; }, 200 + a * 1000);
+          n.querySelectorAll('.fs-fact').forEach((f, i) => t(() => f.classList.add('on'), 350 + a * 1000 + i * 100)); });
+        return 4600;
+      } },
+    { k:'One loop', cap:'<p><b>When each step depends on the last, one session should plan the work and do it.</b> Give it the goal. It writes its own plan and updates it as results come in, with no relay in between.</p><small>Anthropic\'s recommendation as the video reports it: the model can now handle most of this on its own.</small>',
+      html:() => `<div class="fs-vs"><div class="vc fs-pn"><div class="fs-h">Relay</div><div class="fs-relay">${['Plan', 'Build', 'Test'].map((n, i) => `${i ? '<span class="mu">→</span>' : ''}<div class="fs-stop">${bot}${n}</div>`).join('')}</div><div class="vc" style="padding:14px 18px;display:grid;gap:6px;justify-items:center"><div class="fs-h">${bot}main session</div><span class="fs-idle">● idle: only passes work along</span></div></div>
+        <div class="vc fs-pn vi" data-s="1"><div class="fs-h">${bot}main session</div><svg class="fs-ring" viewBox="0 0 170 170" aria-label="Plan and do in one loop"><circle cx="85" cy="85" r="65" fill="none" stroke="#2e2e2e" stroke-width="4"/><path d="M85 20a65 65 0 1 1 0 130a65 65 0 1 1 0-130"/><text x="85" y="78">Plan</text><text x="85" y="96" style="fill:#8d8d8d">⇅</text><text x="85" y="114">Do</text></svg>
+        <div class="fs-todo"><div>› Add checkout to my store</div><div data-i="1">□ Cart page</div><div data-i="2">□ Checkout form</div><div data-i="3">□ Payment step</div><div class="vi" data-s="2" data-i="4">+ Edge case found, added to plan</div></div></div></div>`,
+      run:(t, el) => {
+        el.querySelectorAll('.fs-stop').forEach((n, i) => { t(() => n.classList.add('on'), 200 + i * 450); t(() => n.classList.remove('on'), 650 + i * 450); });
+        t(() => on(el, '[data-s="1"]'), 1600);
+        t(() => { el.querySelector('.fs-ring path').style.strokeDashoffset = 0; }, 2000);
+        const tick = (i, s) => { const n = el.querySelector(`[data-i="${i}"]`); n.classList.add('fs-ok'); n.textContent = '✓ ' + s; };
+        t(() => tick(1, 'Cart page'), 2500); t(() => tick(2, 'Checkout form'), 3100);
+        t(() => { on(el, '[data-s="2"]'); el.querySelector('[data-i="4"]').classList.add('fs-new'); }, 3600);
+        t(() => tick(3, 'Payment step'), 4200);
+        return 4700;
+      } },
+    { k:'Three cases', cap:'<p><b>A subagent has to pass one of three cases.</b> The main session is carrying too much it won\'t need again; jobs can run side by side on clean contexts; or one agent picks wrong tools or has conflicting instructions. "Feels like a separate job" isn\'t on the list.</p><small>On screen, the article says companies too often "give each team or problem type its own subagent, with the agent architecture becoming a copy of their org chart (Conway\'s law at work)". Design and styling usually fail the test, not always.</small>',
+      html:() => `<div class="fs-gates"><div class="fs-line fs-head"><span></span><span>1. Won't need it again</span><span>2. Parallel, clean context</span><span>3. Tools or rules clash</span><span></span></div>${CASES.map(([n]) => `<div class="fs-line"><div class="vc fs-who">${bot}${n}</div>${'<div class="fs-slot">·</div>'.repeat(3)}<div class="fs-out"></div></div>`).join('')}</div>`,
+      run:(t, el) => {
+        el.querySelectorAll('.fs-line:not(.fs-head)').forEach((row, r) => {
+          const c = CASES[r][1], s = row.querySelectorAll('.fs-slot'), o = row.querySelector('.fs-out'), last = c < 0 ? 2 : c;
+          for (let i = 0; i <= last; i++) t(() => { const y = i === c; s[i].classList.add(y ? 'fs-yes' : 'fs-no'); s[i].textContent = y ? '✓' : '✕'; }, 400 + r * 900 + i * 220);
+          t(() => { o.textContent = c < 0 ? '↩ fold in' : 'own agent'; o.classList.add('on', c < 0 ? 'co' : 'gr'); }, 400 + r * 900 + (last + 1) * 220);
+        });
+        return 5300;
+      } },
+    { k:'Split by context', cap:'<p><b>Give each agent its own part of the app, not its own kind of task.</b> A frontend agent and a styling agent both land on Checkout and overwrite each other. One agent per page needs little from the rest and returns a short summary.</p><small>The article, on screen: "give each subagent a piece of work that needs little from the rest of the system and have it hand back a compact result". It names independent research paths, components with clean interfaces, and black-box verification.</small>',
+      html:() => `<div class="fs-col"><div class="pill fs-mode">Split by task type</div><div class="fs-map">${['Checkout', 'Product page', 'Dashboard'].map(pageCard).join('')}</div><p class="fs-note"></p></div>`,
+      run:(t, el) => {
+        const p = el.querySelectorAll('.fs-page'), crew = el.querySelectorAll('.fs-crew'), note = el.querySelector('.fs-note'), chip = s => `<span class="fs-chip">${bot}${s}</span>`;
+        t(() => { p[0].classList.add('on'); crew[0].innerHTML = chip('frontend'); }, 300);
+        t(() => { crew[0].innerHTML += chip('styling'); }, 900);
+        t(() => { p[0].classList.add('fs-hit'); note.textContent = '✕ both edit Checkout and overwrite each other'; }, 1500);
+        t(() => { el.querySelector('.fs-mode').textContent = 'Split by context'; p[0].classList.remove('fs-hit'); note.textContent = ''; crew[0].innerHTML = ''; }, 2900);
+        p.forEach((n, i) => { t(() => { n.classList.add('on'); crew[i].innerHTML = chip('agent ' + (i + 1)); }, 3300 + i * 300); t(() => n.querySelector('.fs-ret').classList.add('on'), 4400 + i * 250); });
+        t(() => { note.textContent = '✓ nothing overlaps, so summaries are enough'; }, 5200);
+        return 5700;
+      } },
+    { k:'Merge, except review', cap:'<p><b>Two agents that always run together are one job. The reviewer is the exception.</b> A tightly coupled pair pays for a fresh start and a lossy summary on every pass, so merge it. The reviewer also runs right after the builder, but it must see the work without the builder\'s reasoning.</p><small>The same merge rule covers agents that share data. Start with the pairs you use most.</small>',
+      html:() => `<div class="fs-pairs"><div class="fs-pair"><div class="fs-tw" data-w="1"><div class="vc">${bot}form agent<span class="fs-sm">edits orders</span></div><div class="vc">${bot}payment agent<span class="fs-sm">waits, edits orders</span></div></div><p class="fs-note" data-n="1">always called together</p></div>
+        <div class="fs-pair"><div class="fs-tw"><div class="vc">${bot}builder<span class="fs-sm">has its reasoning</span></div><div class="fs-wall"></div><div class="vc">${bot}reviewer<span class="fs-sm">sees only the changes</span></div></div><p class="fs-note" data-n="2">also always called together</p></div></div>`,
+      run:(t, el) => {
+        t(() => el.querySelector('[data-w="1"]').classList.add('fs-join'), 1100);
+        t(() => { el.querySelector('[data-n="1"]').textContent = '→ one agent, no handoff'; }, 2000);
+        t(() => el.querySelector('.fs-wall').classList.add('on'), 2800);
+        t(() => { el.querySelector('[data-n="2"]').textContent = '→ keep separate: fresh eyes'; }, 3500);
+        return 4200;
+      } },
+    { k:'Pack light', cap:'<p><b>Put the know-how in a skill, then give each agent only what its job needs.</b> One <code>code-review</code> skill serves both the reviewer and the main session. If the job needs what the session already knows, use a fork: it copies the conversation and reuses the parent\'s cache instead of rereading.</p><small>Preloading a skill is not a limit. The docs say subagents "can still invoke unlisted project, user, and plugin skills through the Skill tool", so block that separately. Stack heights are illustrative.</small>',
+      html:() => `<div class="fs-packs">${pack('Default', 'loads the lot', [['task prompt'], ['code-review', 'fs-k'], ['CLAUDE.md'], ['git status'], ['skill list'], ['extra tools']])}${pack('Trimmed', 'one skill, no CLAUDE.md', [['task prompt'], ['code-review', 'fs-k'], ['git status'], ['cheaper model']])}${pack('Fork', 'copies the session', [['task'], ['conversation: cached', 'fs-ca'], ['files read: cached', 'fs-ca']])}</div>`,
+      run:(t, el) => {
+        el.querySelectorAll('.fs-pack').forEach((p, a) => p.querySelectorAll('.fs-it').forEach((n, i) => t(() => n.classList.add('on'), 200 + a * 1700 + i * 240)));
+        return 4700;
+      } },
+    { k:'Ten tasks', cap:'<p><b>Run the same ten tasks before and after each change, more than once.</b> Anthropic folded one subagent of a sample support agent into the main one. It got faster, but broke a step that used to work, and only in one run out of two. A single run could have missed it.</p><small>Which task breaks is illustrative: the video draws #7 and, separately, a shipping agent whose date goes unchecked (6.2s vs 3.1s). It doesn\'t say whether those times were measured.</small>',
+      html:() => `<div class="fs-col"><div class="fs-test">${['Before', 'Folded, run 1', 'Folded, run 2'].map(n => `<div class="fs-run"><b>${n}</b><div class="fs-grid">${tests()}</div></div>`).join('')}</div><p class="fs-note"></p></div>`,
+      run:(t, el) => {
+        const note = el.querySelector('.fs-note');
+        el.querySelectorAll('.fs-run').forEach((r, a) => r.querySelectorAll('.fs-t').forEach((n, i) => t(() => { n.classList.add('on'); if (a === 2 && i === 6) { n.classList.add('fs-bad'); n.querySelector('b').textContent = '✕'; } }, 300 + a * 1500 + i * 90)));
+        t(() => { note.textContent = 'Run 1 says: faster, nothing broken. Ship it?'; }, 2800);
+        t(() => { note.innerHTML = 'Run 2 says: task 7 broke. <b class="co">Measure → change one → keep what works.</b>'; }, 4500);
+        return 5200;
+      } },
+  ];
+
+  const stage = $('stage'); let cur = 0, auto = false, timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  $('steps').innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}">${i + 1}. ${s.k}</button>`).join('');
+  function show(i) {
+    clear(); cur = i; const s = SCENES[i];
+    $('steps').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    stage.innerHTML = s.html(); $('cap').innerHTML = s.cap;
+    const t = (fn, ms) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+    const end = s.run(t, stage);
+    if (auto) t(() => i < SCENES.length - 1 ? show(i + 1) : stop(), end + 2000);
+  }
+  function stop() { auto = false; $('play').textContent = '▶ Play all'; }
+  $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); show(+b.dataset.i); } });
+  $('play').addEventListener('click', () => { if (auto) { stop(); clear(); return; } auto = true; $('play').textContent = '❚❚ Pause'; show(cur === SCENES.length - 1 ? 0 : cur); });
+  show(0);
+})();
+</script>
+</html>
