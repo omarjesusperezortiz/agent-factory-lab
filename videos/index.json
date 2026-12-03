@@ -373,5 +373,23 @@
     "page": "2026-11-29-when-subagents-are-worth-their-cost/",
     "slug": "when-subagents-are-worth-their-cost",
     "transcript": true
+  },
+  {
+    "id": "lF2SJeaDHFI",
+    "channel": "AI LABS",
+    "date": "2026-12-02",
+    "title": "Stripe’s Designer Revealed How To Actually Design Using Claude Code",
+    "summary": "Stripe's head of design argues AI-built apps all look the same ('zombie UI') because models default to the most common training-data choices and polished output feels done too early. The fixes: write your point of view into CLAUDE.md or a strategy file so agents can check it instead of guessing, keep a clickable prototype as the design source so new pages copy a finished page, and run a context-isolated fresh-eyes sub-agent that cannot read the code to test the app like a first-time user. The idea worth keeping: a grader agent with no access to the builder's code or context catches the dead-ends the builder can't see.",
+    "tags": [
+      "design-agents",
+      "claude-code",
+      "sub-agent-review",
+      "claude-md",
+      "prototype-skill"
+    ],
+    "score": 4,
+    "page": "2026-12-02-stripe-zombie-ui-design-agents/",
+    "slug": "stripe-zombie-ui-design-agents",
+    "transcript": true
   }
 ]
