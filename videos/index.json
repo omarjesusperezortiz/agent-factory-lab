@@ -391,5 +391,23 @@
     "page": "2026-12-02-stripe-zombie-ui-design-agents/",
     "slug": "stripe-zombie-ui-design-agents",
     "transcript": true
+  },
+  {
+    "id": "Cm-aOd5qSyY",
+    "channel": "AI LABS",
+    "date": "2026-12-04",
+    "title": "This Is The Only Claude Code Tutorial You Ever Need",
+    "summary": "A beginner-to-deploy walkthrough of Claude Code: install, models/effort, context window hygiene (lean CLAUDE.md, pointer files, /compact, fresh sessions), connectors/MCP vs CLI, skills, sub-agents, and the /goal command, then building a restaurant menu app via plan.md → HTML prototype → acceptance.md → build → deploy. The idea worth keeping is the artifact pipeline: write a no-implementation plan, then a short acceptance file of only critical pass/fail tests (including failure paths) before any code, and give /goal loops a provable finish line (a test to run or a number to hit) because the checker only reads the session transcript.",
+    "tags": [
+      "claude-code",
+      "acceptance-tests",
+      "context-management",
+      "goal-loops",
+      "spec-driven"
+    ],
+    "score": 3,
+    "page": null,
+    "slug": "claude-code-plan-prototype-acceptance",
+    "transcript": true
   }
 ]
