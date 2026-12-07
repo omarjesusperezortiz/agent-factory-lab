@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100x: verified blocks and a judge from another model</title>
+<style>
+:root { --bg:#f4f4f2; --fg:#151515; --muted:#666; --accent:#c2603f; --line:#ddd; --panel:#fff;
+  --sans:"Inter", ui-sans-serif, system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a6a; --line:#262a2c; --panel:#141719; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a6a; --line:#262a2c; --panel:#141719; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+nav.top { max-width:1180px; margin:0 auto; padding:14px 16px 0; display:flex; gap:18px; flex-wrap:wrap; font-size:13px; }
+nav.top a { color:var(--accent); text-decoration:none; } nav.top a:hover { text-decoration:underline; }
+main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; display:grid; gap:18px; }
+h1 { margin:0; font-size:28px; letter-spacing:-.02em; } h2 { margin:18px 0 0; font-size:19px; }
+.lede { color:var(--muted); max-width:76ch; margin:0; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { background:var(--panel); border:0; border-right:1px solid var(--line); padding:6px 12px; cursor:pointer; color:var(--muted); font:inherit; font-size:13px; }
+.seg button[aria-pressed="true"] { color:var(--fg); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.play { font:inherit; font-size:13px; font-weight:600; background:var(--accent); color:var(--bg); border:0; border-radius:8px; padding:7px 13px; cursor:pointer; }
+.cap { border-left:3px solid var(--accent); padding:4px 0 4px 14px; max-width:84ch; min-height:96px; } .cap p { margin:0 0 4px; } .cap small { color:var(--muted); }
+code { font-family:var(--mono); font-size:.9em; }
+.hx-tbl { width:100%; border-collapse:collapse; font-size:14px; }
+.hx-tbl th, .hx-tbl td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); }
+.hx-tbl th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+.hx-wrap { overflow-x:auto; }
+.hx-src { margin:0; padding-left:20px; color:var(--muted); font-size:14px; } .hx-src a { color:var(--accent); }
+
+/* ---- stage: always dark, every class prefixed under .x ---- */
+.x { --c:#d97757; --card:#1c1c1c; --card2:#232323; --ln:#2e2e2e; --tx:#ececec; --mu:#8d8d8d; --gr:#7bd88f; --yl:#e8c468; --rd:#f0716a; --bl:#7fb2f0;
+  background:#0e0e0e; color:var(--tx); border:1px solid #222; border-radius:14px; min-height:440px; padding:26px; position:relative; overflow:hidden;
+  display:grid; align-content:center; font-size:14px; }
+.x .vc { background:var(--card); border:1px solid var(--ln); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+.x .vi { opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; } .x .vi.on { opacity:1; transform:none; }
+.x .row { display:flex; gap:22px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.x .mu { color:var(--mu); } .x .co { color:var(--c); } .x .gr { color:var(--gr); } .x .yl { color:var(--yl); } .x .rd { color:var(--rd); } .x .mono { font-family:var(--mono); }
+.x .pill { display:inline-flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--ln); border-radius:99px; padding:5px 12px; font-weight:600; font-size:13px; white-space:nowrap; }
+.x .win-h { display:flex; align-items:center; gap:6px; padding:9px 12px; border-bottom:1px solid var(--ln); }
+.x .win-h i { width:9px; height:9px; border-radius:50%; background:#ff5f57; } .x .win-h i:nth-child(2) { background:#febc2e; } .x .win-h i:nth-child(3) { background:#28c840; }
+.x .win-h span { margin:0 auto; font:11px var(--mono); color:var(--mu); }
+.x .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--mu); font-weight:600; }
+
+/* scene 1: one-shot app vs blocks */
+.x .s1-pan { width:min(380px,100%); padding:0 0 14px; }
+.x .s1-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; padding:14px; }
+.x .s1-grid i { height:34px; border-radius:6px; background:#2a2a2a; border:1px solid #333; transition:background .4s, border-color .4s; }
+.x .s1-grid i.ok { background:#1f3326; border-color:#2f5a3a; } .x .s1-grid i.bad { background:#3a2020; border-color:#6b3030; } .x .s1-grid i.meh { background:#3a3320; border-color:#6b5a30; }
+.x .s1-foot { padding:0 14px; font:12px var(--mono); display:flex; justify-content:space-between; gap:8px; }
+.x .s1-blocks { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:14px; position:relative; }
+.x .s1-b { border:1px solid var(--ln); background:var(--card2); border-radius:8px; padding:8px 6px; text-align:center; font:11.5px var(--mono); position:relative; transition:border-color .3s, transform .5s; transform:scale(.6); opacity:0; }
+.x .s1-b.in { transform:none; opacity:1; } .x .s1-b.ok { border-color:#2f5a3a; }
+.x .s1-b .s1-ck { position:absolute; top:-6px; right:-6px; width:16px; height:16px; border-radius:50%; background:var(--gr); color:#0e0e0e; font-size:10px; display:grid; place-items:center; transform:scale(0); transition:transform .3s cubic-bezier(.3,1.6,.5,1); }
+.x .s1-b.ok .s1-ck { transform:scale(1); }
+.x .s1-hand { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:0 14px 0 calc(14px + 12.5%); }
+.x .s1-hand i { height:3px; border-radius:2px; background:#2a2a2a; transition:background .4s; } .x .s1-hand i.on { background:var(--gr); }
+.x .s1-int { margin:12px 14px 0; height:8px; border-radius:99px; background:#2a2a2a; overflow:hidden; } .x .s1-int b { display:block; height:100%; width:0; background:var(--gr); transition:width 1.2s ease; }
+.x .s1-vs { font-size:22px; color:var(--mu); }
+
+/* scene 2: six questions */
+.x .s2-tip { width:220px; font-size:13px; } .x .s2-tip .s2-b { padding:12px 14px; display:grid; gap:8px; }
+.x .s2-f { display:flex; justify-content:space-between; background:var(--card2); border:1px solid var(--ln); border-radius:7px; padding:6px 10px; transition:border-color .3s, box-shadow .3s; }
+.x .s2-f.hl { border-color:var(--c); box-shadow:0 0 0 2px rgba(217,119,87,.25); }
+.x .s2-each { display:flex; justify-content:space-between; align-items:baseline; padding:4px 2px 0; } .x .s2-each b { font-size:22px; }
+.x .s2-qs { display:grid; gap:7px; width:min(470px,100%); }
+.x .s2-q { display:grid; grid-template-columns:24px 92px 1fr; gap:10px; align-items:center; padding:8px 12px; border-radius:9px; }
+.x .s2-q .s2-n { width:22px; height:22px; border-radius:50%; background:var(--card2); border:1px solid var(--ln); display:grid; place-items:center; font-size:11px; font-weight:700; }
+.x .s2-q.on .s2-n { background:var(--c); color:#0e0e0e; border-color:var(--c); }
+.x .s2-q b { white-space:nowrap; } .x .s2-q span { font:12px var(--mono); color:var(--mu); }
+.x .s2-rule { margin-top:16px; display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:13px; }
+.x .s2-old { position:relative; color:var(--mu); } .x .s2-old::after { content:""; position:absolute; left:-2px; right:-2px; top:50%; height:2px; background:var(--rd); transform:scaleX(0); transform-origin:left; transition:transform .5s; }
+.x .s2-old.on::after { transform:scaleX(1); }
+
+/* scene 3: state exploration */
+.x .s3-tree { display:grid; grid-template-columns:repeat(4,auto); gap:28px; align-items:center; padding:18px 22px; }
+.x .s3-col { display:grid; gap:9px; justify-items:center; } .x .s3-col .lbl { margin-bottom:4px; }
+.x .s3-d { width:16px; height:16px; border-radius:50%; background:#262626; border:1px solid #3a3a3a; transition:background .25s, border-color .25s, transform .3s; }
+.x .s3-d.on { background:#1f3326; border-color:var(--gr); } .x .s3-d.bad { background:var(--rd); border-color:var(--rd); transform:scale(1.35); }
+.x .s3-side { display:grid; gap:12px; width:min(360px,100%); }
+.x .s3-cnt { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; } .x .s3-cnt b { font:700 24px var(--mono); }
+.x .s3-trace { padding:12px 16px; font:12.5px var(--mono); display:grid; gap:6px; }
+.x .s3-trace div { opacity:0; transform:translateX(-8px); transition:opacity .35s, transform .35s; } .x .s3-trace div.on { opacity:1; transform:none; }
+
+/* scene 4: check ledger */
+.x .s4-led { width:min(640px,100%); font-size:12.5px; }
+.x .s4-r { display:grid; grid-template-columns:1.5fr 1.1fr 1fr; gap:10px; padding:9px 14px; border-bottom:1px solid var(--ln); align-items:center; }
+.x .s4-r:last-child { border-bottom:0; } .x .s4-r.s4-h { color:var(--mu); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.x .s4-cov { font:11.5px var(--mono); color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.x .s4-st { justify-self:start; font-size:11.5px; padding:3px 10px; transition:color .3s, border-color .3s; }
+.x .s4-st.g { color:var(--gr); border-color:#2f5a3a; } .x .s4-st.y { color:var(--yl); border-color:#6b5a30; } .x .s4-st.r { color:var(--rd); border-color:#6b3030; }
+.x .s4-gate { margin-top:16px; display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.x .s4-btn { padding:8px 16px; border-radius:8px; border:1px solid var(--ln); background:var(--card2); font-weight:700; transition:all .3s; }
+.x .s4-btn.lock { color:var(--mu); } .x .s4-btn.open { color:#0e0e0e; background:var(--gr); border-color:var(--gr); }
+
+/* scene 5: builder vs judges */
+.x .s5-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px 26px; width:min(760px,100%); margin:0 auto; align-items:start; }
+.x .s5-card { padding:12px 14px; display:grid; gap:8px; }
+.x .s5-who { display:flex; gap:8px; align-items:center; font-weight:700; } .x .s5-who i { width:12px; height:12px; border-radius:3px; }
+.x .s5-code { font:12px var(--mono); background:#151515; border:1px solid var(--ln); border-radius:7px; padding:8px 10px; line-height:1.6; }
+.x .s5-code .s5-bug { transition:background .4s; border-radius:3px; } .x .s5-code .s5-bug.hit { background:rgba(240,113,106,.25); } .x .s5-code .s5-bug.fix { background:rgba(123,216,143,.2); }
+.x .s5-blind { position:relative; } .x .s5-blind::after { content:""; position:absolute; inset:0; border-radius:7px; background:repeating-linear-gradient(135deg, rgba(217,119,87,.0) 0 8px, rgba(217,119,87,.13) 8px 16px); opacity:0; transition:opacity .5s; }
+.x .s5-blind.on::after { opacity:1; }
+.x .s5-v { font-size:13px; font-weight:600; min-height:20px; }
+.x .s5-span { grid-column:1 / -1; }
+
+/* scene 6: tokens */
+.x .s6-wrap { width:min(720px,100%); margin:0 auto; display:grid; gap:18px; }
+.x .s6-plans { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.x .s6-p { padding:10px 12px; display:grid; gap:4px; font-size:12.5px; transition:border-color .3s; } .x .s6-p.sel { border-color:var(--c); }
+.x .s6-p b { font-size:15px; } .x .s6-dots { display:flex; gap:4px; } .x .s6-dots i { width:9px; height:9px; border-radius:50%; background:#2a2a2a; transition:background .3s; } .x .s6-dots i.on { background:var(--c); }
+.x .s6-bar { display:flex; height:30px; border-radius:8px; overflow:hidden; background:#1a1a1a; border:1px solid var(--ln); }
+.x .s6-bar i { width:0; transition:width 1.4s cubic-bezier(.2,.8,.2,1); min-width:0; }
+.x .s6-leg { display:flex; flex-wrap:wrap; gap:10px 18px; font-size:12.5px; } .x .s6-leg span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; } .x .s6-leg i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+
+/* scene 7: workflow track */
+.x .s7-wrap { width:min(800px,100%); margin:0 auto; display:grid; gap:14px; }
+.x .s7-ideas { display:flex; gap:10px; flex-wrap:wrap; }
+.x .s7-i { flex:1; min-width:150px; padding:10px 12px; display:grid; gap:4px; font-size:12.5px; transition:border-color .3s, opacity .4s; }
+.x .s7-i.win { border-color:var(--gr); } .x .s7-i.out { opacity:.4; }
+.x .s7-tag { font:10.5px var(--mono); color:var(--yl); border:1px dashed #6b5a30; border-radius:5px; padding:1px 6px; justify-self:start; white-space:nowrap; }
+.x .s7-track { position:relative; height:46px; border-radius:10px; background:#161616; border:1px solid var(--ln); overflow:hidden; }
+.x .s7-fill { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#2a3f2f,#2f5a3a); transition:width 1.3s linear; }
+.x .s7-wall { position:absolute; top:0; bottom:0; left:52%; width:3px; background:var(--yl); opacity:0; transition:opacity .3s; }
+.x .s7-wall.on { opacity:1; }
+.x .s7-tl { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font:12px var(--mono); pointer-events:none; }
+.x .s7-cmds { display:flex; gap:8px; flex-wrap:wrap; }
+.x .s7-cmds .pill { font:12px var(--mono); }
+.x .s7-msg { font:12.5px var(--mono); min-height:20px; }
+
+@media (max-width:760px) {
+  .x { padding:18px 12px; min-height:0; font-size:13px; }
+  .x .s1-vs { display:none; } .x .s1-grid i { height:24px; }
+  .x .s2-q { grid-template-columns:22px 78px 1fr; gap:6px; padding:6px 6px; } .x .s2-q span { font-size:11px; }
+  .x .s3-tree { gap:12px; padding:14px; } .x .s3-d { width:12px; height:12px; }
+  .x .s4-r { grid-template-columns:1.3fr 1fr; } .x .s4-cov { display:none; }
+  .x .s5-grid { grid-template-columns:1fr; }
+  .x .s6-plans { grid-template-columns:1fr 1fr 1fr; gap:6px; } .x .s6-p { padding:8px; font-size:11.5px; }
+}
+</style>
+</head>
+<body>
+<nav class="top"><a href="../../research/#videos">← Video feed</a><a href="https://www.youtube.com/watch?v=NAcXnV03r_w" target="_blank" rel="noopener">▶ Watch the video (AI LABS, 15:04)</a></nav>
+<main>
+  <h1>100x: small verified blocks, and a judge from another model</h1>
+  <p class="lede">100x is a set of 13 agent skills plus a CLI, built on top of P-stack, the skills Cursor engineer Lauren Tan uses daily. It tries to fix the moment when the agent says “done” but the app only kind of works. Every scene below follows the video's own example, a tip splitter: <b>$80 bill, 15% tip ($12), 4 people, $23.00 each</b>.</p>
+  <div class="ctl"><div class="seg" id="steps"></div><button type="button" class="play" id="play">▶ Play all</button></div>
+  <div class="x" id="stage"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+
+  <h2>What this means for us</h2>
+  <div class="hx-wrap"><table class="hx-tbl">
+    <thead><tr><th>Idea from 100x</th><th>What we'd do in the factory</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>1. Six questions per block</td><td>Before any code, the planner writes state, steps, preconditions, postconditions, invariants and liveness for each block, and each one must be a statement a test can prove false.</td><td>A rule like “handles money correctly” can never fail, so it can never catch anything.</td></tr>
+      <tr><td>2. Every check fails once on purpose</td><td>The test stage plants a mutation for each new check and rejects any check that still passes.</td><td>It proves the check can catch something, so a green run means more.</td></tr>
+      <tr><td>3. Checks pinned to the code they cover</td><td>Store a hash of the covered code next to each check. If that code changes, mark the check stale, and block “done” while anything is stale, broken or has never failed.</td><td>Stops old green results from vouching for new code.</td></tr>
+      <tr><td>4. Judge from a different model</td><td>The reviewer runs on a different model family from the builder (e.g. Claude builds, a GPT model judges through the Codex CLI). If only one model is available, flag the report as self-reviewed.</td><td>Two passes by the same model tend to miss the same mistakes.</td></tr>
+      <tr><td>5. Budget picked from the plan</td><td>The plan tier sets the builder, the judge and the number of review rounds (3 / 5 / 8). Pay for one last review round after the final fixes.</td><td>The token cost is mostly re-reading (about 160M tokens in their run), so review rounds are the dial to turn.</td></tr>
+      <tr><td>6. Mockup first, full run second</td><td>Run a cheap, unreviewed mockup of the one key moment for each idea. Send only the winner to the multi-hour run, which saves its state to a file so it can resume after a usage limit.</td><td>Hours of verification are only worth spending on an idea that's worth building.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Sources</h2>
+  <ol class="hx-src">
+    <li><a href="https://www.youtube.com/watch?v=NAcXnV03r_w" target="_blank" rel="noopener">AI LABS: “Cursor Engineer's Fastest Growing Repo Is The Best Claude Code System”</a> (15:04). The figures (13 skills, 1,000+ changes a month with &lt;2% undone, Pro/Max/Ultra review counts, about 400K written, 160M re-read and 4M judge tokens) are as stated in the video. The 1,000-changes and &lt;2% figures are the author's own claims.</li>
+    <li><a href="https://github.com/DeadInternetStudios/100x-engineer-skill" target="_blank" rel="noopener">DeadInternetStudios/100x-engineer-skill</a>, the repo named in the install command shown at 4:55 (<code>npx skills add DeadInternetStudios/100x-engineer-skill --skill '*' -g</code>, then <code>100x install</code>).</li>
+    <li>P-stack, Lauren Tan's skill set, shared in Cursor's plugins repo on GitHub. We know it only from the video's mention at 1:09; we did not check it ourselves.</li>
+  </ol>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = (el, sel) => el.querySelectorAll(sel).forEach(n => n.classList.add('on'));
+  const count = (node, to, ms, fmt = v => v) => { if (reduced) { node.textContent = fmt(to); return; } const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / ms); node.textContent = fmt(Math.round(to * p)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const win = url => `<div class="win-h"><i></i><i></i><i></i><span>${url}</span></div>`;
+
+  const SCENES = [
+    { k:'Blocks', cap:'<p><b>Build in small blocks and check each one completely before moving on.</b> 100x splits the task into blocks and checks each one on its own. Then it checks the handoffs between blocks, then runs every real block together in one check.</p><small>A single agent working on the whole app checks only a few cases where things go right. A failing check on one block points straight at that block, so nobody digs through the whole app.</small>',
+      html:() => `<div class="row">
+        <div class="vc s1-pan vi" data-s="1">${win('one shot')}<div class="s1-grid">${'<i></i>'.repeat(12)}</div>
+          <div class="s1-foot"><span class="gr">agent: done ✓</span><span class="mu s1-real">…</span></div></div>
+        <span class="s1-vs">vs</span>
+        <div class="vc s1-pan vi" data-s="2">${win('100x verify run')}
+          <div class="s1-blocks">${['bill', 'tip', 'people', 'split'].map(n => `<div class="s1-b">${n}<span class="s1-ck">✓</span></div>`).join('')}</div>
+          <div class="s1-hand"><i></i><i></i><i></i></div>
+          <div class="s1-int"><b></b></div>
+          <div class="s1-foot" style="margin-top:8px"><span class="mu s1-stage">blocks</span><span class="mu">whole app</span></div></div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        const g = el.querySelectorAll('.s1-grid i'), st = ['ok', 'ok', 'meh', 'ok', 'bad', 'ok', 'ok', 'meh', 'ok', 'ok', 'bad', 'ok'];
+        g.forEach((c, i) => t(() => c.classList.add('ok'), 400 + i * 60));
+        t(() => { g.forEach((c, i) => { c.className = st[i]; }); el.querySelector('.s1-real').innerHTML = '<span class="yl">really: kind of works</span>'; }, 1400);
+        t(() => on(el, '[data-s="2"]'), 1700);
+        const b = el.querySelectorAll('.s1-b');
+        b.forEach((n, i) => { t(() => n.classList.add('in'), 2000 + i * 150); t(() => n.classList.add('ok'), 2700 + i * 300); });
+        el.querySelectorAll('.s1-hand i').forEach((h, i) => t(() => h.classList.add('on'), 3900 + i * 250));
+        t(() => { el.querySelector('.s1-stage').textContent = 'blocks → handoffs'; }, 3900);
+        t(() => { el.querySelector('.s1-int b').style.width = '100%'; el.querySelector('.s1-stage').innerHTML = '<span class="gr">blocks → handoffs → all together ✓</span>'; }, 4700);
+        return 6000;
+      } },
+
+    { k:'Six questions', cap:'<p><b>Every block gets six questions, and every answer has to be something that could turn out false.</b> “Handle the money correctly” doesn\'t count. “The shares add up to the bill plus the tip, to the cent” does, because the agent can check it.</p><small>These are the classic parts of a formal spec: state, transitions, preconditions, postconditions, invariants and liveness. The video gives them plain names.</small>',
+      html:() => `<div class="row" style="align-items:flex-start">
+        <div class="vc s2-tip vi" data-s="0">${win('tip splitter')}<div class="s2-b">
+          <div class="s2-f" data-f="bill"><span class="mu">Bill</span><span>$80.00</span></div>
+          <div class="s2-f" data-f="tip"><span class="mu">Tip <span class="co">15%</span></span><span>$12.00</span></div>
+          <div class="s2-f" data-f="people"><span class="mu">People</span><span>− 4 +</span></div>
+          <div class="s2-each s2-f" data-f="each" style="background:none;border-color:transparent"><span class="mu">Each pays</span><b>$23.00</b></div></div></div>
+        <div class="s2-qs">${[
+          ['State', 'bill · tip · people · each pays', 'bill tip people each'],
+          ['Steps', 'setBill · setTip · setPeople · split', 'bill tip people'],
+          ['Allowed when', 'split only if people ≥ 2', 'people'],
+          ['Result', 'Σ shares = bill + tip, to the cent', 'each'],
+          ['Always', 'nobody ever owes &lt; $0', 'each'],
+          ['In the end', 'bill + people → always an answer', 'bill people each'],
+        ].map(([q, a, f], i) => `<div class="vc s2-q vi" data-q="${i}" data-f="${f}"><span class="s2-n">${i + 1}</span><b>${q}</b><span>${a}</span></div>`).join('')}</div></div>
+        <div class="s2-rule vi" data-s="9"><span class="s2-old">“handle the money correctly”</span><span class="mu">→</span><span class="pill gr">4 × $23.00 = $80 + $12 ✓ checkable</span></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="0"]'), 100);
+        const qs = el.querySelectorAll('.s2-q'), fs = el.querySelectorAll('.s2-f');
+        qs.forEach((q, i) => t(() => {
+          q.classList.add('on');
+          fs.forEach(f => f.classList.toggle('hl', q.dataset.f.split(' ').includes(f.dataset.f)));
+        }, 500 + i * 600));
+        t(() => fs.forEach(f => f.classList.remove('hl')), 4200);
+        t(() => on(el, '[data-s="9"]'), 4200);
+        t(() => el.querySelector('.s2-old').classList.add('on'), 4700);
+        return 5600;
+      } },
+
+    { k:'Every state', cap:'<p><b>A small model of the rules runs the real code, and a reviewer walks every state it can reach.</b> When a rule breaks, the agent gets the shortest list of steps that leads to the problem.</p><small>The failing trace here is our own example of a rounding bug in the tip splitter. The video doesn\'t show one. Most setups test a few happy paths. This explores the whole state space of one small block, and that only works because the block is small.</small>',
+      html:() => {
+        const cols = [['start', 1], ['1 step', 3], ['2 steps', 5], ['3 steps', 7]];
+        return `<div class="row">
+        <div class="vc s3-tree vi" data-s="1">${cols.map(([l, n], c) => `<div class="s3-col"><span class="lbl">${l}</span>${Array.from({ length: n }, (_, j) => `<i class="s3-d" data-c="${c}" data-j="${j}"></i>`).join('')}</div>`).join('')}</div>
+        <div class="s3-side">
+          <div class="vc s3-cnt vi" data-s="1"><span class="mu">states explored</span><b class="s3-n">0</b></div>
+          <div class="vc s3-trace vi" data-s="2"><span class="lbl">shortest failing trace</span>
+            <div>1. setBill(80) · tip 15%</div><div>2. setPeople(3)</div><div>3. split → 30.67 × 3</div>
+            <div class="rd">✗ Σ shares = 92.01 ≠ 92.00</div><div class="mu">→ fix: last share takes the remainder</div></div></div></div>`; },
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        const ds = [...el.querySelectorAll('.s3-d')];
+        ds.forEach((d, i) => t(() => { d.classList.add('on'); el.querySelector('.s3-n').textContent = i + 1; }, 400 + i * 110));
+        const bad = ds.find(d => d.dataset.c === '3' && d.dataset.j === '4');
+        t(() => { bad.classList.remove('on'); bad.classList.add('bad'); }, 400 + ds.length * 110 + 100);
+        t(() => on(el, '[data-s="2"]'), 2900);
+        el.querySelectorAll('.s3-trace div').forEach((r, i) => t(() => r.classList.add('on'), 3200 + i * 380));
+        return 5400;
+      } },
+
+    { k:'Checks that bite', cap:'<p><b>A check counts only after it has failed once on a mistake planted on purpose. It goes stale when the code it covers changes.</b> 100x won\'t finish a run while any check is stale, broken or has never failed.</p><small>All checks live in a file in the project, and next to each one is the exact code it covers. This is mutation testing plus coverage pinning, applied to the agent\'s own test suite.</small>',
+      html:() => `<div style="display:grid;justify-items:center">
+        <div class="vc s4-led vi" data-s="1">${win('.100x / checks')}
+          <div class="s4-r s4-h"><span>check</span><span class="s4-cov">covers</span><span>status</span></div>
+          ${[['Σ shares = bill + tip', 'split.ts:12–30'], ['nobody owes &lt; $0', 'split.ts:12–30'], ['split needs ≥ 2 people', 'people.ts:4–11'], ['bill → each pays (handoff)', 'app.ts:20–41']].map(([c, v]) =>
+            `<div class="s4-r"><span>${c}</span><span class="s4-cov">${v}</span><span class="pill s4-st">never failed</span></div>`).join('')}</div>
+        <div class="s4-gate vi" data-s="2"><span class="mu s4-why">finish run?</span><span class="s4-btn lock">🔒 locked</span></div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100); t(() => on(el, '[data-s="2"]'), 300);
+        const st = el.querySelectorAll('.s4-st'), btn = el.querySelector('.s4-btn'), why = el.querySelector('.s4-why');
+        const set = (n, cls, txt) => { n.className = 'pill s4-st ' + cls; n.textContent = txt; };
+        st.forEach((s, i) => { t(() => set(s, 'r', 'planted bug → ✗ caught'), 600 + i * 450); t(() => set(s, 'g', 'counts ✓'), 1000 + i * 450); });
+        t(() => { btn.className = 's4-btn open'; btn.textContent = '✓ can finish'; why.textContent = 'all checks valid'; }, 2600);
+        t(() => { st[0].parentNode.querySelector('.s4-cov').innerHTML = '<span class="yl">split.ts:12–30 ✎ edited</span>'; set(st[0], 'y', 'stale'); set(st[1], 'y', 'stale');
+          btn.className = 's4-btn lock'; btn.textContent = '🔒 locked'; why.innerHTML = '<span class="yl">2 checks out of date</span>'; }, 3400);
+        t(() => { set(st[0], 'g', 're-run ✓'); set(st[1], 'g', 're-run ✓'); btn.className = 's4-btn open'; btn.textContent = '✓ can finish'; why.textContent = 'all checks valid again'; }, 4600);
+        return 5600;
+      } },
+
+    { k:'Second model', cap:'<p><b>The judge should be a different model from the builder, because two checks by the same model tend to miss the same mistakes.</b> In the video, Opus built the app and a GPT model judged it through the Codex CLI. A final review round caught a time-zone bug that the builder\'s own checks had passed.</p><small>The bug: after switching time zone, a finished lesson that hadn\'t been saved yet could land on the wrong day. With only one model, <code>100x solo</code> makes the agent review its own work “as if seeing it for the first time”, and the report says nobody else checked it.</small>',
+      html:() => `<div class="s5-grid">
+        <div class="vc s5-card vi s5-span" data-s="1"><div class="s5-who"><i style="background:var(--c)"></i>Builder · Opus</div>
+          <div class="s5-code">saveLesson(lesson)<br>&nbsp;&nbsp;day = <span class="s5-bug">toDay(lesson.doneAt, <span class="s5-tz">currentTz</span>)</span><br>&nbsp;&nbsp;streak.add(day)</div></div>
+        <div class="vc s5-card vi" data-s="2"><div class="s5-who"><i style="background:var(--c)"></i>Same-model judge · Opus</div>
+          <div class="s5-code s5-blind">shares the builder's blind spot</div><div class="s5-v s5-va"></div></div>
+        <div class="vc s5-card vi" data-s="3"><div class="s5-who"><i style="background:var(--bl)"></i>Cross-model judge · GPT via Codex</div>
+          <div class="s5-code">different training → different blind spots</div><div class="s5-v s5-vb"></div></div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100); t(() => on(el, '[data-s="2"]'), 700); t(() => on(el, '[data-s="3"]'), 1000);
+        t(() => el.querySelector('.s5-blind').classList.add('on'), 1500);
+        t(() => { el.querySelector('.s5-va').innerHTML = '<span class="gr">✓ looks fine, ship it</span>'; }, 1900);
+        t(() => { el.querySelector('.s5-vb').innerHTML = '<span class="rd">✗ change time zone → unsaved finished lesson moves to wrong day</span>'; el.querySelector('.s5-bug').classList.add('hit'); }, 2900);
+        t(() => { el.querySelector('.s5-bug').classList.replace('hit', 'fix'); el.querySelector('.s5-tz').textContent = 'lesson.tz'; el.querySelector('.s5-vb').innerHTML = '<span class="gr">✓ fixed: day pinned to the lesson\'s own time zone</span>'; }, 4300);
+        return 5400;
+      } },
+
+    { k:'Token bill', cap:'<p><b>Your plan sets the builder, the judge and the number of review rounds. Pick it first, or one run can eat the whole usage limit.</b> In their Max run, Claude wrote about 400K tokens and re-read about 160 million. The GPT judge used about 4 million more, mostly cached.</p><small>Almost all of the cost is re-reading the context through planning, testing and review rounds, not writing code. <code>grind</code> keeps judging and fixing until the judge says ship, and costs even more.</small>',
+      html:() => `<div class="s6-wrap">
+        <div class="s6-plans">${[['Pro', 'Sonnet builds · Opus judges', 3], ['Max', 'Opus builds · Fable judges', 5], ['Ultra', 'same as Max, more rounds', 8]].map(([p, d, n]) =>
+          `<div class="vc s6-p vi" data-p="${p}"><b>${p}</b><span class="mu">${d}</span><span class="s6-dots">${'<i></i>'.repeat(n)}</span><span class="mu">~${n} reviews / run</span></div>`).join('')}</div>
+        <div class="vi" data-s="2"><div class="lbl" style="margin-bottom:8px">Their run (Max, medium effort, GPT judge via Codex): tokens</div>
+          <div class="s6-bar"><i style="background:var(--c)" data-w="0.25"></i><i style="background:#5a3a2e" data-w="97.3"></i><i style="background:var(--bl)" data-w="2.45"></i></div></div>
+        <div class="s6-leg vi" data-s="2"><span><i style="background:var(--c)"></i>Claude wrote <b class="mono s6-a">0</b>K</span><span><i style="background:#5a3a2e"></i>Claude re-read <b class="mono s6-b">0</b>M</span><span><i style="background:var(--bl)"></i>GPT judge <b class="mono s6-c">0</b>M <span class="mu">(mostly cached)</span></span></div></div>`,
+      run:(t, el) => {
+        const ps = el.querySelectorAll('.s6-p');
+        ps.forEach((p, i) => { t(() => p.classList.add('on'), 100 + i * 200); p.querySelectorAll('.s6-dots i').forEach((d, j) => t(() => d.classList.add('on'), 600 + i * 300 + j * 60)); });
+        t(() => ps[1].classList.add('sel'), 1800);
+        t(() => on(el, '[data-s="2"]'), 2200);
+        t(() => { el.querySelectorAll('.s6-bar i').forEach(b => { b.style.width = b.dataset.w + '%'; }); count(el.querySelector('.s6-a'), 400, 1400); count(el.querySelector('.s6-b'), 160, 1400); count(el.querySelector('.s6-c'), 4, 1400); }, 2500);
+        return 4400;
+      } },
+
+    { k:'Mockup first', cap:'<p><b>Hours of verification only pay off on an idea worth building. Try the idea cheaply first.</b> <code>100x mockup</code> makes only the app\'s one key moment work and fakes the rest, in about 15 minutes. It skips the reviewer and stamps the result “unreviewed”. The full run comes after, and only for the winner.</p><small>A full run takes hours and may hit the usage limit. Its progress is saved in a file, so <code>100x continue</code> resumes from the last finished step and <code>status</code> shows the stage, what\'s done and what\'s waiting on you. <code>overnight</code> works through several ideas unattended and ranks the results; <code>ADHD</code> asks questions to sharpen a fuzzy idea.</small>',
+      html:() => `<div class="s7-wrap">
+        <div class="s7-ideas">${[['Tip splitter', 'split screen works'], ['Spanish streak map', 'walk a town per lesson'], ['Habit stamps', 'stamp on check-in']].map(([n, m], i) =>
+          `<div class="vc s7-i vi" data-i="${i}"><b>${n}</b><span class="mu">${m}</span><span class="s7-tag">mockup · ~15 min · unreviewed</span></div>`).join('')}</div>
+        <div class="vi" data-s="2"><div class="lbl" style="margin-bottom:6px">full 100x run on the winner</div>
+          <div class="s7-track"><div class="s7-fill"></div><div class="s7-wall"></div><div class="s7-tl"><span>plan</span><span>riskiest part</span><span>features</span><span>judge rounds</span><span>report</span></div></div></div>
+        <div class="s7-msg vi" data-s="2"></div>
+        <div class="s7-cmds vi" data-s="3">${['/100x', '/100x-mockup', '/100x continue', '/100x status', '/100x overnight', '/100x solo', '/100x report', 'grind'].map(c => `<span class="pill">${c}</span>`).join('')}</div></div>`,
+      run:(t, el) => {
+        const is = el.querySelectorAll('.s7-i');
+        is.forEach((n, i) => t(() => n.classList.add('on'), 100 + i * 250));
+        t(() => { is[1].classList.add('win'); is[0].classList.add('out'); is[2].classList.add('out'); is[1].querySelector('.s7-tag').innerHTML = '★ worth a full run'; }, 1300);
+        t(() => on(el, '[data-s="2"]'), 1700);
+        const f = el.querySelector('.s7-fill'), m = el.querySelector('.s7-msg');
+        t(() => { f.style.width = '52%'; m.innerHTML = '<span class="mu">building… hours</span>'; }, 1900);
+        t(() => { el.querySelector('.s7-wall').classList.add('on'); m.innerHTML = '<span class="yl">⏸ usage limit hit, state saved to .100x/</span>'; }, 3300);
+        t(() => { f.style.width = '100%'; m.innerHTML = '<span class="gr">› 100x continue → picks up at the last finished step</span>'; }, 4300);
+        t(() => on(el, '[data-s="3"]'), 5000);
+        return 5800;
+      } },
+  ];
+
+  const stage = $('stage'); let cur = 0, auto = false, timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  $('steps').innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}">${i + 1}. ${s.k}</button>`).join('');
+  function show(i) {
+    clear(); cur = i; const s = SCENES[i];
+    $('steps').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    stage.innerHTML = s.html(); $('cap').innerHTML = s.cap;
+    const t = (fn, ms) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+    const end = s.run(t, stage);
+    if (auto) t(() => i < SCENES.length - 1 ? show(i + 1) : stop(), end + 2000);
+  }
+  function stop() { auto = false; $('play').textContent = '▶ Play all'; }
+  $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); show(+b.dataset.i); } });
+  $('play').addEventListener('click', () => { if (auto) { stop(); clear(); return; } auto = true; $('play').textContent = '❚❚ Pause'; show(cur === SCENES.length - 1 ? 0 : cur); });
+  show(0);
+})();
+</script>
+</body>
+</html>

@@ -409,5 +409,23 @@
     "page": null,
     "slug": "claude-code-plan-prototype-acceptance",
     "transcript": true
+  },
+  {
+    "id": "NAcXnV03r_w",
+    "channel": "AI LABS",
+    "date": "2026-12-06",
+    "title": "Cursor Engineer's Fastest Growing Repo Is The Best Claude Code System",
+    "summary": "Walks through '100X', a 13-skill Claude Code package (built on Cursor engineer Lauren Tan's P stack) that splits a build into small blocks, specifies each with six falsifiable questions (state, transitions, preconditions, postconditions, invariants, liveness), model-checks a small model running the real code, and has a different model from the builder (e.g. GPT via Codex) review each round. The part worth keeping is the check ledger: every check records the code it covers and goes stale when that code changes, and must first fail on a deliberately planted bug before it counts. The run can't finish while any check is stale, broken or has never failed. Plan-tier model routing, a resumable state file (continue/status) and an overnight multi-idea mode are also covered; a full run cost ~400k output tokens and ~160M cached reads.",
+    "tags": [
+      "verification",
+      "cross-model-review",
+      "claude-code-skills",
+      "mutation-testing",
+      "harness-design"
+    ],
+    "score": 4,
+    "page": "2026-12-06-100x-verified-blocks-cross-model-judge/",
+    "slug": "100x-verified-blocks-cross-model-judge",
+    "transcript": true
   }
 ]
