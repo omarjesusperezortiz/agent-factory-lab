@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google's design kit for coding agents: one look, fresh guidance, real speed numbers</title>
+<style>
+:root { --bg:#f4f4f2; --fg:#151515; --muted:#666; --accent:#2f6fd6; --line:#ddd; --panel:#fff;
+  --sans:"Inter", ui-sans-serif, system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#7aa7f7; --line:#262a2c; --panel:#141719; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#7aa7f7; --line:#262a2c; --panel:#141719; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+nav.top { max-width:1180px; margin:0 auto; padding:14px 16px 0; display:flex; gap:18px; flex-wrap:wrap; font-size:13px; }
+nav.top a { color:var(--accent); text-decoration:none; } nav.top a:hover { text-decoration:underline; }
+main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; display:grid; gap:18px; }
+h1 { margin:0; font-size:28px; letter-spacing:-.02em; line-height:1.2; } h2 { margin:18px 0 0; font-size:20px; }
+.lede { color:var(--muted); max-width:78ch; margin:0; } .lede b { color:var(--fg); }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { background:var(--panel); border:0; border-right:1px solid var(--line); padding:6px 12px; cursor:pointer; color:var(--muted); font:inherit; font-size:13px; }
+.seg button[aria-pressed="true"] { color:var(--fg); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.play { font:inherit; font-size:13px; font-weight:600; background:var(--accent); color:var(--bg); border:0; border-radius:8px; padding:7px 13px; cursor:pointer; }
+.cap { border-left:3px solid var(--accent); padding:4px 0 4px 14px; max-width:80ch; min-height:70px; } .cap p { margin:0 0 4px; } .cap small { color:var(--muted); }
+table.acts { border-collapse:collapse; width:100%; font-size:14px; } .acts th, .acts td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); }
+.acts th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+.acts code, .src code { font:12.5px var(--mono); background:color-mix(in srgb, var(--accent) 10%, var(--panel)); padding:1px 5px; border-radius:4px; }
+.src { margin:0; padding-left:20px; color:var(--muted); } .src a { color:var(--accent); }
+.tbl-wrap { overflow-x:auto; }
+
+/* ---- stage: always dark; every class is prefixed .x / gd- ---- */
+.x { --c:#7aa7f7; --card:#1c1c1c; --card2:#232323; --ln:#2e2e2e; --tx:#ececec; --mu:#8d8d8d; --gr:#7bd88f; --yl:#e8c468; --rd:#f0716a; --rust:#c9673a; --beige:#efe6d6;
+  background:#0e0e0e; color:var(--tx); border:1px solid #222; border-radius:14px; min-height:440px; padding:26px; position:relative; overflow:hidden;
+  display:grid; align-content:center; }
+.x .vc { background:var(--card); border:1px solid var(--ln); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+.x .vi { opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; } .x .vi.on { opacity:1; transform:none; }
+.x .row { display:flex; gap:22px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.x .mu { color:var(--mu); } .x .co { color:var(--c); } .x .gr { color:var(--gr); } .x .yl { color:var(--yl); } .x .rd { color:var(--rd); } .x .mono { font-family:var(--mono); }
+.x .pill { display:inline-flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--ln); border-radius:99px; padding:5px 12px; font-weight:600; font-size:13px; white-space:nowrap; }
+.x .win-h { display:flex; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid var(--ln); }
+.x .win-h i { width:9px; height:9px; border-radius:50%; background:#ff5f57; } .x .win-h i:nth-child(2) { background:#febc2e; } .x .win-h i:nth-child(3) { background:#28c840; }
+.x .win-h span { margin:0 auto; font:11px var(--mono); color:var(--mu); }
+
+/* scene 1: the slop tells on a beige page */
+.x .gd-slop { width:min(470px,100%); overflow:hidden; }
+.x .gd-pg { background:var(--beige); color:#2b2118; padding:18px 22px 20px; display:grid; gap:10px; position:relative; }
+.x .gd-eyebrow { font:600 10px var(--mono); letter-spacing:.14em; color:var(--rust); position:relative; justify-self:start; }
+.x .gd-h { font:800 30px/1.05 Georgia, serif; letter-spacing:-.02em; }
+.x .gd-sub { font-size:13px; color:#6d5a48; position:relative; justify-self:start; }
+.x .gd-btn { background:var(--rust); color:#fff; font-size:12px; font-weight:700; border-radius:6px; padding:6px 12px; justify-self:start; }
+.x .gd-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; position:relative; }
+.x .gd-stats div { background:#e4d8c3; border-radius:6px; padding:6px 8px; font-size:11px; color:#6d5a48; } .x .gd-stats b { display:block; font-size:16px; color:#2b2118; }
+.x .gd-ring { position:absolute; inset:-5px -8px; border:2px solid var(--rd); border-radius:10px; opacity:0; transform:scale(1.15); transition:opacity .35s, transform .35s; pointer-events:none; }
+.x .gd-ring.on { opacity:1; transform:none; }
+.x .gd-tells { display:grid; gap:9px; width:min(300px,100%); }
+.x .gd-tell { display:flex; gap:10px; align-items:center; padding:9px 12px; font-size:13.5px; }
+.x .gd-tell s { text-decoration:none; background:linear-gradient(var(--rd),var(--rd)) left 55%/0 2px no-repeat; transition:background-size .5s; }
+.x .gd-tell.on2 s { background-size:100% 2px; color:var(--mu); }
+.x .gd-tell .gd-n { width:20px; height:20px; border-radius:50%; background:var(--rd); color:#0e0e0e; font:700 11px var(--mono); display:grid; place-items:center; flex:none; }
+
+/* scene 2: one look painted top to bottom, then two screenshots */
+.x .gd-one { display:grid; grid-template-columns:auto 1fr; gap:26px; align-items:center; width:min(760px,100%); margin:0 auto; }
+.x .gd-look { display:grid; gap:8px; }
+.x .gd-look .pill { transform:translateX(-14px); opacity:0; transition:transform .45s, opacity .45s; }
+.x .gd-look .pill.on { transform:none; opacity:1; }
+.x .gd-sw { width:14px; height:14px; border-radius:4px; display:inline-block; }
+.x .gd-site { overflow:hidden; position:relative; }
+.x .gd-sec { height:58px; border-bottom:1px solid #1d2a26; display:flex; align-items:center; gap:12px; padding:0 16px; background:#232323; color:#555; font-size:12px; transition:background .5s, color .5s; }
+.x .gd-sec.on { background:#123029; color:#d9f2e4; }
+.x .gd-sec.on b { font-family:Georgia, serif; font-size:19px; color:#f6c454; }
+.x .gd-sec .gd-blk { width:46px; height:26px; border-radius:6px; background:#333; transition:background .5s; flex:none; }
+.x .gd-sec.on .gd-blk { background:#f6c454; }
+.x .gd-scan { position:absolute; left:0; right:0; top:34px; height:2px; background:var(--c); box-shadow:0 0 12px var(--c); opacity:0; transition:top 2s linear, opacity .3s; }
+.x .gd-shots { display:flex; gap:14px; align-items:flex-end; justify-content:center; margin-top:16px; grid-column:1/-1; }
+.x .gd-shot { position:relative; display:grid; place-items:center; font-size:12px; color:var(--mu); }
+.x .gd-shot .gd-scr { border:2px solid #444; border-radius:6px; background:#123029; }
+.x .gd-shot .ck, .x .gd-run .ck { position:absolute; top:-7px; right:-7px; width:18px; height:18px; border-radius:50%; background:var(--gr); color:#0e0e0e; font-size:11px; display:grid; place-items:center; transform:scale(0); transition:transform .3s cubic-bezier(.3,1.6,.5,1); }
+.x .gd-shot.on .ck, .x .gd-run.on .ck { transform:scale(1); }
+.x .gd-same { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.x .gd-same div { width:74px; height:46px; border-radius:6px; display:grid; place-items:center; font:800 13px Georgia, serif; }
+
+/* scene 3: training data age + 54 -> 94 */
+.x .gd-tl { width:min(560px,100%); padding:14px 16px; display:grid; gap:8px; }
+.x .gd-tl-bar { display:flex; height:26px; border-radius:6px; overflow:hidden; font:11px var(--mono); }
+.x .gd-tl-bar span { display:grid; place-items:center; color:#0e0e0e; font-weight:700; width:0; transition:width .8s ease; white-space:nowrap; overflow:hidden; }
+.x .gd-cmp { display:flex; gap:40px; align-items:flex-end; justify-content:center; height:230px; }
+.x .gd-col { display:grid; justify-items:center; gap:6px; font-size:12.5px; color:var(--mu); width:120px; text-align:center; }
+.x .gd-col .gd-bar { width:64px; height:0; border-radius:6px 6px 0 0; transition:height 1s cubic-bezier(.2,.8,.2,1); }
+.x .gd-col .gd-num { font:800 26px var(--mono); color:var(--tx); }
+
+/* scene 4: audit loop */
+.x .gd-audit { display:grid; grid-template-columns:auto 1fr; gap:26px; align-items:center; width:min(780px,100%); margin:0 auto; }
+.x .gd-phone { width:150px; height:270px; border:3px solid #444; border-radius:24px; background:#123029; position:relative; overflow:hidden; padding:28px 12px 12px; display:grid; gap:8px; align-content:start; }
+.x .gd-phone .gd-ln { height:8px; border-radius:4px; background:#d9f2e4; transition:opacity .5s; }
+.x .gd-phone .gd-ln.faint { opacity:.18; } .x .gd-phone.fixed .gd-ln.faint { opacity:.9; }
+.x .gd-burger { position:absolute; top:8px; right:10px; font-size:14px; color:#f6c454; opacity:0; transition:opacity .4s; }
+.x .gd-phone.fixed .gd-burger { opacity:1; }
+.x .gd-flag { position:absolute; left:6px; right:6px; border:2px solid var(--yl); border-radius:6px; opacity:0; transition:opacity .3s; }
+.x .gd-flag.on { opacity:1; } .x .gd-phone.fixed .gd-flag { border-color:var(--gr); }
+.x .gd-steps { display:grid; gap:9px; }
+.x .gd-step { display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; padding:9px 12px; font-size:13.5px; border-color:var(--ln); transition:border-color .3s; }
+.x .gd-step.run { border-color:var(--c); } .x .gd-step.done { border-color:#2f5a3a; }
+.x .gd-step .gd-i { font:700 11px var(--mono); color:var(--mu); }
+.x .gd-scanm { width:90px; height:6px; border-radius:99px; background:#2a2a2a; overflow:hidden; } .x .gd-scanm i { display:block; height:100%; width:0; background:var(--c); transition:width .8s; }
+
+/* scene 5: installed is not used */
+.x .gd-runs { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+.x .gd-run { width:118px; padding:14px 10px; text-align:center; position:relative; font-size:12.5px; color:var(--mu); transition:border-color .3s, opacity .3s; }
+.x .gd-run b { display:block; font-size:22px; margin-bottom:4px; color:#555; transition:color .3s; }
+.x .gd-run.on { border-color:#2f5a3a; } .x .gd-run.on b { color:var(--gr); } .x .gd-run.off { opacity:.45; }
+.x .gd-md { width:min(560px,100%); font:12.5px/1.6 var(--mono); }
+.x .gd-md .b { padding:12px 14px; min-height:84px; } .x .gd-md .gd-add { color:var(--gr); }
+.x .gd-caret::after { content:"▍"; color:var(--c); animation:gdblink 1s steps(1) infinite; } @keyframes gdblink { 50% { opacity:0; } }
+
+/* scene 6: LCP track */
+.x .gd-perf { width:min(700px,100%); margin:0 auto; display:grid; gap:20px; }
+.x .gd-track { position:relative; height:64px; margin:0 8px; }
+.x .gd-track .gd-rail { position:absolute; left:0; right:0; top:30px; height:6px; border-radius:99px; background:linear-gradient(90deg, #2f5a3a 0 62.5%, #5a4a20 62.5% 100%); }
+.x .gd-goal { position:absolute; left:62.5%; top:8px; bottom:0; border-left:2px dashed var(--yl); }
+.x .gd-goal span { position:absolute; left:6px; top:-4px; font:11px var(--mono); color:var(--yl); white-space:nowrap; }
+.x .gd-mk { position:absolute; top:22px; left:0; transform:translateX(-50%); transition:left 1.4s cubic-bezier(.3,.8,.3,1); display:grid; justify-items:center; }
+.x .gd-mk i { width:22px; height:22px; border-radius:50%; border:3px solid #0e0e0e; }
+.x .gd-mk span { font:700 12px var(--mono); margin-top:4px; white-space:nowrap; }
+.x .gd-devs { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.x .gd-axis { display:flex; justify-content:space-between; font:10.5px var(--mono); color:var(--mu); margin:0 8px; }
+
+/* scene 7: extract design.md */
+.x .gd-ex { display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center; width:min(860px,100%); margin:0 auto; }
+.x .gd-src { overflow:hidden; } .x .gd-src .gd-pg2 { background:#11151c; padding:16px; display:grid; gap:8px; }
+.x .gd-pg2 .gd-hh { font:900 24px/1 Impact, "Arial Black", sans-serif; letter-spacing:.01em; color:#fff; }
+.x .gd-pg2 .gd-b2 { background:#e3b83c; color:#11151c; font:800 11px var(--sans); padding:5px 10px; border-radius:3px; justify-self:start; }
+.x .gd-md2 { font:12px/1.7 var(--mono); padding:12px 14px; min-height:200px; }
+.x .gd-md2 div { opacity:0; transform:translateX(-10px); transition:opacity .4s, transform .4s; white-space:nowrap; } .x .gd-md2 div.on { opacity:1; transform:none; }
+.x .gd-arrow { font-size:22px; color:var(--c); }
+.x .gd-lint { margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; grid-column:1/-1; }
+
+@media (max-width:760px) {
+  .x { padding:18px 12px; min-height:0; }
+  .x .gd-one, .x .gd-audit, .x .gd-ex { grid-template-columns:1fr; justify-items:center; }
+  .x .gd-look { grid-template-columns:1fr 1fr; } .x .gd-look .pill { font-size:12px; white-space:normal; }
+  .x .gd-arrow { transform:rotate(90deg); }
+  .x .gd-cmp { gap:18px; height:230px; } .x .gd-col { width:100px; }
+  .x .gd-h { font-size:24px; } .x .gd-run { width:90px; } .x .gd-phone { height:220px; }
+  .x .gd-site, .x .gd-src, .x .gd-md2 { width:100%; }
+}
+</style>
+</head>
+<body>
+<nav class="top"><a href="../../research/#videos">← Video feed</a><a href="https://www.youtube.com/watch?v=X1M1ceOcGjs" target="_blank" rel="noopener">▶ Watch the video (AI LABS, 13:51)</a></nav>
+<main>
+  <h1>Google's design kit for coding agents: one look, fresh guidance, real speed numbers</h1>
+  <p class="lede">AI LABS tries four tools Google put out for coding agents: two skills (<b>Gemini frontend design</b>, <b>Modern Web Guidance</b>), one MCP server (<b>Chrome DevTools MCP</b>) and a Stitch feature turned into a skill (<b>extract design.md</b>). They ran all of them through Claude Code on Opus 5.5. The scenes follow the video's own demos: a bike shop landing page (“Ride further.”) and a flower shop called Stemwork.</p>
+  <div class="ctl"><div class="seg" id="steps"></div><button type="button" class="play" id="play">▶ Play all</button></div>
+  <div class="x" id="stage"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+
+  <h2>What this means for us</h2>
+  <div class="tbl-wrap"><table class="acts">
+    <tr><th>Idea from the video</th><th>What to do here</th></tr>
+    <tr><td>Installed skills aren't always used: 1 run in 3 on an existing project, 3 in 3 after two lines in the instructions file.</td><td>For any skill a task depends on, put one line in <code>CLAUDE.md</code> naming it and when to use it. Do it for the visual-explainer skill too, not just these.</td></tr>
+    <tr><td>Agents copy old web code from training, so they get readable text, mobile menus and pop-ups wrong (54% right without Modern Web Guidance, 94% with it).</td><td>Try <code>modern-web-guidance</code> on the landing page and the console. The mobile menu is the same kind of bug our 400px check looks for.</td></tr>
+    <tr><td>A screenshot isn't a speed test. On a slow simulated phone, LCP was 3,038 ms against a 2,500 ms target.</td><td>We already verify in Chrome through DevTools MCP. Add a performance trace with a slow phone setting for the Three.js landing page, the heaviest page we have.</td></tr>
+    <tr><td>The frontend-design skill stops slop, but in several tests every site ended up with the same centred headline and font.</td><td>Keep the “derive visuals from the source” rule. A banned-pattern list alone produces a different kind of sameness.</td></tr>
+    <tr><td><code>design.md</code> captures a look the agent can reuse and marks what it can't see (hover states) as unknown.</td><td>Write a <code>design.md</code> for the dark stage tokens (#0e0e0e, cards, one accent) so every new explainer starts from the same file.</td></tr>
+  </table></div>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>Video: <a href="https://www.youtube.com/watch?v=X1M1ceOcGjs" target="_blank" rel="noopener">Google's New Way Of Using Claude Code Is Actually Insane</a>, AI LABS. Numbers and demos are as reported in the video.</li>
+    <li>Gemini frontend design and deep research skills: <a href="https://github.com/google-gemini/demolab" target="_blank" rel="noopener">google-gemini/demolab</a> (<code>npx skills add google-gemini/demolab --skill gemini-frontend-design</code>, as shown in the video).</li>
+    <li>Modern Web Guidance: <a href="https://github.com/GoogleChrome/modern-web-guidance" target="_blank" rel="noopener">GoogleChrome/modern-web-guidance</a>. One <code>SKILL.md</code>, a CLI and more than 200 guides, kept up to date with the Edge and Firefox teams.</li>
+    <li>Chrome DevTools MCP: <a href="https://github.com/ChromeDevTools/chrome-devtools-mcp" target="_blank" rel="noopener">ChromeDevTools/chrome-devtools-mcp</a>. 33 tools, listed by <code>/mcp</code> in the video.</li>
+    <li>LCP “good” threshold, 2.5 s: <a href="https://web.dev/articles/lcp" target="_blank" rel="noopener">web.dev: Largest Contentful Paint</a>.</li>
+  </ul>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = (el, sel) => el.querySelectorAll(sel).forEach(n => n.classList.add('on'));
+  const count = (node, to, ms, fmt = v => v) => { if (reduced) { node.textContent = fmt(to); return; } const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / ms); node.textContent = fmt(Math.round(to * p)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const win = url => `<div class="win-h"><i></i><i></i><i></i><span>${url}</span></div>`;
+
+  const SCENES = [
+    { k:'The tells',
+      cap:'<p><b>Left alone, the agent ships the same page every time.</b> Plain Claude built the bike shop as beige with rusty orange, a little label above the heading, a row of stats under the title, and words like “seamless”.</p><small>The other common default is a dark page with a purple glow. Google\'s skill bans these patterns by name.</small>',
+      html:() => `<div class="row">
+        <div class="vc gd-slop vi" data-s="1">${win('harborbikes.com')}
+          <div class="gd-pg">
+            <div class="gd-eyebrow">✦ PREMIUM CYCLING<span class="gd-ring" data-r="1"></span></div>
+            <div class="gd-h">Ride further.</div>
+            <div class="gd-sub">Seamless service for every rider.<span class="gd-ring" data-r="3"></span></div>
+            <div class="gd-btn">Book a service</div>
+            <div class="gd-stats"><div><b>10k+</b>riders</div><div><b>98%</b>happy</div><div><b>24/7</b>support</div><span class="gd-ring" data-r="2"></span></div>
+          </div></div>
+        <div class="gd-tells">
+          ${[['1','Beige + rusty orange (or a purple glow)'],['2','A little label above the heading'],['3','A row of stats under the title'],['4','Filler words: “seamless”']].map(([n,t],i)=>`<div class="vc gd-tell vi" data-t="${i}"><span class="gd-n">${n}</span><s>${t}</s></div>`).join('')}
+          <div class="vi mu" data-t="4" style="font-size:12.5px;padding-left:4px">→ banned in <span class="co mono">gemini-frontend-design</span></div>
+        </div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        const tells = el.querySelectorAll('.gd-tell');
+        const rings = { 1:'[data-r="1"]', 2:'[data-r="2"]', 3:'[data-r="3"]' };
+        [0,1,2,3].forEach(i => t(() => { tells[i].classList.add('on'); if (rings[i]) el.querySelector(rings[i]).classList.add('on'); }, 600 + i * 550));
+        t(() => { tells.forEach((n, i) => setTimeout(() => n.classList.add('on2'), i * 180)); on(el, '[data-t="4"]'); }, 3100);
+        return 4300;
+      } },
+
+    { k:'One look',
+      cap:'<p><b>Gemini frontend design: pick one look from what the business is, carry it to the bottom, then check it on screen.</b> Fonts, colour, pictures and motion carry the look, not decoration. Before calling it done, the agent screenshots the page on a laptop and on a phone.</p><small>Claude can\'t generate images, so it drew Stemwork\'s flowers in code. After several more test sites, the catch showed: they all had the same huge centred headline, mostly in the same font. The skill stops slop, but it doesn\'t make a site stand out.</small>',
+      html:() => `<div class="gd-one">
+        <div class="gd-look">
+          <span class="pill" data-l="0"><span class="gd-sw" style="background:#123029"></span>Deep green</span>
+          <span class="pill" data-l="1"><span class="gd-sw" style="background:#f6c454"></span>Pollen yellow</span>
+          <span class="pill" data-l="2"><span style="font-family:Georgia,serif">Aa</span> Serif display</span>
+          <span class="pill" data-l="3">✿ Flowers drawn in code</span>
+        </div>
+        <div class="vc gd-site">${win('stemwork.shop')}
+          ${['<b>Stemwork</b>','Seasonal bouquets','Subscriptions','Weddings','Visit the shop'].map((s,i)=>`<div class="gd-sec" data-sec="${i}"><span class="gd-blk"></span>${i ? '<span>'+s+'</span>' : s}</div>`).join('')}
+          <div class="gd-scan"></div></div>
+        <div class="gd-shots">
+          <div class="gd-shot vi" data-sh="0"><div class="gd-scr" style="width:120px;height:74px"></div>laptop<span class="ck">✓</span></div>
+          <div class="gd-shot vi" data-sh="1"><div class="gd-scr" style="width:40px;height:74px;border-radius:9px"></div>phone<span class="ck">✓</span></div>
+          <div class="vi mu" data-sh="2" style="font-size:20px;padding:0 6px">·</div>
+          <div class="gd-same vi" data-sh="2">
+            ${[['Crumb','#f3e3cf','#8a4b2a'],['Bloom','#f8dbe4','#a3365c'],['Roast','#3a2418','#f0d7b8'],['FADE','#1d2230','#d7dbe6']].map(([n,b,c])=>`<div style="background:${b};color:${c}">${n}</div>`).join('')}
+          </div>
+        </div>
+      </div>`,
+      run:(t, el) => {
+        el.querySelectorAll('.gd-look .pill').forEach((p, i) => t(() => p.classList.add('on'), 150 + i * 250));
+        const scan = el.querySelector('.gd-scan'), secs = el.querySelectorAll('.gd-sec');
+        t(() => { scan.style.opacity = 1; scan.style.top = (34 + 58 * 5) + 'px'; }, 1200);
+        secs.forEach((s, i) => t(() => s.classList.add('on'), 1250 + i * 400));
+        t(() => { scan.style.opacity = 0; }, 3300);
+        t(() => on(el, '[data-sh="0"]'), 3400); t(() => on(el, '[data-sh="1"]'), 3700);
+        t(() => on(el, '[data-sh="2"]'), 4600);
+        return 5400;
+      } },
+
+    { k:'Fresh guidance',
+      cap:'<p><b>Modern Web Guidance: the browser teams\' current advice, looked up while the agent works.</b> Models learned from years of old web code, so they build the old way: more code than needed, and habits that break once many people use the site. In Google\'s test, Claude Code on Opus 5.5 got these details right 54% of the time without the skill and 94% with it.</p><small>The skill is one SKILL.md, a CLI the agent searches by keyword, and more than 200 guides. The Edge and Firefox teams help the Chrome team keep them current. The 54 → 94 figures are Google\'s, as quoted in the video.</small>',
+      html:() => `<div style="display:grid;gap:26px;justify-items:center">
+        <div class="vc gd-tl vi" data-s="1"><div class="mu" style="font-size:12px">What the model learned from</div>
+          <div class="gd-tl-bar"><span data-w="78" style="background:#6b6b6b">old web code</span><span data-w="22" style="background:var(--c)">current</span></div></div>
+        <div class="gd-cmp">
+          <div class="gd-col"><span class="gd-num"><span class="n1">0</span>%</span><div class="gd-bar" data-h="54" style="background:#6b6b6b"></div>without the skill</div>
+          <div class="gd-col"><span class="gd-num gr"><span class="n2">0</span>%</span><div class="gd-bar" data-h="94" style="background:var(--gr)"></div>with Modern Web Guidance</div>
+        </div>
+        <div class="row vi" data-s="2" style="gap:10px"><span class="pill mono">SKILL.md</span><span class="pill mono">CLI search</span><span class="pill mono"><span class="g">0</span>+ guides</span></div>
+      </div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        t(() => el.querySelectorAll('.gd-tl-bar span').forEach(s => s.style.width = s.dataset.w + '%'), 400);
+        const bars = el.querySelectorAll('.gd-bar');
+        t(() => { bars[0].style.height = (bars[0].dataset.h * 1.5) + 'px'; count(el.querySelector('.n1'), 54, 1000); }, 1400);
+        t(() => { bars[1].style.height = (bars[1].dataset.h * 1.5) + 'px'; count(el.querySelector('.n2'), 94, 1000); }, 2200);
+        t(() => { on(el, '[data-s="2"]'); count(el.querySelector('.g'), 200, 900); }, 3300);
+        return 4400;
+      } },
+
+    { k:'Audit an existing site',
+      cap:'<p><b>On a site that already exists, the skill runs an audit and you choose which fixes to apply.</b> A quick scan comes first (it covers only about a fifth of the guides). Then the agent reviews the whole site. On Stemwork it found text too faint on the light background and, the biggest problem, no menu at all on small screens.</p><small>After fixing, the agent checks its work a few times and writes a review of each change. The site barely looked different afterwards. The gain is in readability and in phone users being able to get around.</small>',
+      html:() => `<div class="gd-audit">
+        <div class="gd-phone"><span class="gd-burger">☰</span>
+          <div class="gd-flag" style="top:4px;height:24px"></div>
+          <div class="gd-ln" style="width:80%;height:14px;background:#f6c454"></div>
+          <div class="gd-ln faint"></div><div class="gd-ln faint" style="width:70%"></div>
+          <div class="gd-flag" style="top:46px;height:34px"></div>
+          <div style="height:70px;border-radius:10px;background:#1d4a3f;margin-top:6px"></div>
+          <div class="gd-ln" style="width:50%;height:16px;border-radius:8px;background:#f6c454"></div>
+        </div>
+        <div class="gd-steps">
+          <div class="vc gd-step" data-st="0"><span class="gd-i">1</span>Quick scan<span class="gd-scanm"><i></i></span></div>
+          <div class="vc gd-step" data-st="1"><span class="gd-i">2</span>Agent reviews every part (buttons, dropdowns…)<span></span></div>
+          <div class="vc gd-step" data-st="2"><span class="gd-i">3</span><span>Report: <span class="yl">faint text</span> · <span class="yl">no mobile menu</span></span><span></span></div>
+          <div class="vc gd-step" data-st="3"><span class="gd-i">4</span>Fix the ones you pick, re-check, review<span class="gr" style="opacity:0;transition:opacity .4s">✓</span></div>
+        </div></div>`,
+      run:(t, el) => {
+        const st = el.querySelectorAll('.gd-step'), flags = el.querySelectorAll('.gd-flag');
+        const step = (i, at, dur) => { t(() => st[i].classList.add('run'), at); t(() => st[i].classList.replace('run', 'done'), at + dur); };
+        step(0, 200, 900); t(() => el.querySelector('.gd-scanm i').style.width = '20%', 300);
+        step(1, 1200, 1100);
+        step(2, 2400, 700); t(() => flags.forEach(f => f.classList.add('on')), 2500);
+        step(3, 3300, 900); t(() => { el.querySelector('.gd-phone').classList.add('fixed'); st[3].querySelector('.gr').style.opacity = 1; }, 3900);
+        return 4600;
+      } },
+
+    { k:'Installed ≠ used',
+      cap:'<p><b>Installing the skill isn\'t enough. Tell the agent when to use it.</b> In a test by a Google developer expert, Claude Code used Modern Web Guidance in 1 of 3 runs on an existing project. Two short lines in the project\'s instructions file raised that to 3 of 3.</p><small>That file is AGENTS.md for most agents and CLAUDE.md for Claude Code. If you install the skill before you start building, the agent tends to use it on its own.</small>',
+      html:() => `<div style="display:grid;gap:24px;justify-items:center">
+        <div class="gd-runs">${[1,2,3].map(i=>`<div class="vc gd-run" data-run="${i}"><b>●</b>run ${i}<span class="ck">✓</span></div>`).join('')}</div>
+        <div class="vc gd-md vi" data-s="1">${win('CLAUDE.md')}<div class="b"><div class="mu"># Project</div><div class="mu">Next.js app, flower shop.</div><div class="gd-add"><span class="typed"></span></div></div></div>
+        <div class="pill vi" data-s="2"><span class="n">1</span> / 3 runs used the skill</div>
+      </div>`,
+      run:(t, el) => {
+        const runs = el.querySelectorAll('.gd-run'), n = el.querySelector('.n');
+        t(() => { runs[1].classList.add('on'); runs[0].classList.add('off'); runs[2].classList.add('off'); on(el, '[data-s="2"]'); }, 300);
+        t(() => on(el, '[data-s="1"]'), 1000);
+        const s = '+ Before changing anything users see, check the modern-web-guidance skill.';
+        const ty = el.querySelector('.typed');
+        t(() => ty.classList.add('gd-caret'), 1300);
+        [...s].forEach((_, i) => t(() => { ty.textContent = s.slice(0, i + 1); }, 1350 + i * 22));
+        const end = 1350 + s.length * 22;
+        t(() => { ty.classList.remove('gd-caret'); runs.forEach(r => { r.classList.remove('off'); r.classList.add('on'); }); n.textContent = '3'; }, end + 300);
+        return end + 1000;
+      } },
+
+    { k:'Real speed',
+      cap:'<p><b>A page that looks done can still be slow. Chrome DevTools MCP measures it.</b> The agent drives a real Chrome: it uses the page like a visitor, times each part, and can make Chrome act like a slow phone. Google\'s target is the main content showing in about 2.5 s. Stemwork took 116 ms on desktop and 3,038 ms on a mid-range phone (slow 4G, 4× slower CPU).</p><small>The report blamed an oversized font file and flagged the animation added earlier. It also checks the basics every site should have. This is more than a screenshot check, which can\'t see time.</small>',
+      html:() => `<div class="gd-perf">
+        <div class="vc vi" data-s="1" style="padding:20px 16px 12px">
+          <div class="mu" style="font-size:12px;margin:0 8px 6px">LCP: time until the main content shows</div>
+          <div class="gd-track"><div class="gd-rail"></div><div class="gd-goal"><span>target ≤ 2,500 ms</span></div>
+            <div class="gd-mk" data-m="d"><i style="background:var(--gr)"></i><span class="gr">desktop</span></div>
+            <div class="gd-mk" data-m="p"><i style="background:var(--yl)"></i><span class="yl">phone</span></div></div>
+          <div class="gd-axis"><span>0</span><span>1 s</span><span>2 s</span><span>3 s</span><span>4 s</span></div>
+        </div>
+        <div class="gd-devs">
+          <span class="pill vi" data-s="2">Desktop <span class="gr mono"><span class="a">0</span> ms ✓</span></span>
+          <span class="pill vi" data-s="3">Slow 4G · 4× CPU <span class="yl mono"><span class="b">0</span> ms ⚠</span></span>
+          <span class="pill vi" data-s="4">Cause: <span class="co">oversized font file</span></span>
+        </div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        const md = el.querySelector('[data-m="d"]'), mp = el.querySelector('[data-m="p"]');
+        t(() => { md.style.left = (116 / 4000 * 100) + '%'; on(el, '[data-s="2"]'); count(el.querySelector('.a'), 116, 800); }, 600);
+        t(() => { mp.style.left = (3038 / 4000 * 100) + '%'; on(el, '[data-s="3"]'); count(el.querySelector('.b'), 3038, 1400, v => v.toLocaleString('en-US')); }, 1700);
+        t(() => on(el, '[data-s="4"]'), 3500);
+        return 4300;
+      } },
+
+    { k:'Copy a look',
+      cap:'<p><b>extract design.md: copy the look of a site you like into a file the agent can follow.</b> Give it a link. It opens the page in a local browser and reads the real colours, fonts, spacing and button styles. Anything one page can\'t show, such as a hover state, it marks unknown instead of guessing.</p><small>Check the file with the free <span class="mono">design.md lint</span>, which flags text that is hard to read and a missing main colour. Then build with the frontend-design skill, which follows a project\'s own design file when it finds one. The bike shop came back in the copied style.</small>',
+      html:() => `<div class="gd-ex">
+        <div class="vc gd-src vi" data-s="1">${win('ridgewaycycles.com')}<div class="gd-pg2"><div class="gd-hh">RIDE<br>FURTHER.</div><div class="gd-b2">SHOP BIKES</div>
+          <div style="display:flex;gap:6px">${'<div style="flex:1;height:34px;background:#1c2430;border-radius:4px"></div>'.repeat(3)}</div></div></div>
+        <div class="gd-arrow vi" data-s="1">→</div>
+        <div class="vc vi" data-s="1">${win('design.md')}<div class="gd-md2">
+          <div><span class="mu">## colors</span></div>
+          <div>bg: <span style="color:#7aa7f7">#11151C</span>  accent: <span style="color:#e3b83c">#E3B83C</span></div>
+          <div><span class="mu">## type</span></div>
+          <div>display: Impact, 900, uppercase</div>
+          <div>spacing: 8px grid · radius: 3px</div>
+          <div>button: solid accent, dark text</div>
+          <div>hover: <span class="yl">unknown</span> <span class="mu">← not guessed</span></div>
+        </div></div>
+        <div class="gd-lint">
+          <span class="pill vi" data-s="3"><span class="mono">design.md lint</span> <span class="gr">✓ contrast · ✓ main colour</span></span>
+          <span class="pill vi" data-s="4">→ <span class="mono co">gemini-frontend-design</span> builds in this look</span>
+        </div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        el.querySelectorAll('.gd-md2 div').forEach((d, i) => t(() => d.classList.add('on'), 800 + i * 320));
+        t(() => on(el, '[data-s="3"]'), 3300);
+        t(() => on(el, '[data-s="4"]'), 4000);
+        return 4700;
+      } },
+  ];
+
+  const stage = $('stage'); let cur = 0, auto = false, timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  $('steps').innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}">${i + 1}. ${s.k}</button>`).join('');
+  function show(i) {
+    clear(); cur = i; const s = SCENES[i];
+    $('steps').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    stage.innerHTML = s.html(); $('cap').innerHTML = s.cap;
+    const t = (fn, ms) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+    const end = s.run(t, stage);
+    if (auto) t(() => i < SCENES.length - 1 ? show(i + 1) : stop(), end + 2500);
+  }
+  function stop() { auto = false; $('play').textContent = '▶ Play all'; }
+  $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); show(+b.dataset.i); } });
+  $('play').addEventListener('click', () => { if (auto) { stop(); clear(); return; } auto = true; $('play').textContent = '❚❚ Pause'; show(cur === SCENES.length - 1 ? 0 : cur); });
+  show(0);
+})();
+</script>
+</body>
+</html>

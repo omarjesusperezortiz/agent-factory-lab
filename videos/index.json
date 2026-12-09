@@ -427,5 +427,23 @@
     "page": "2026-12-06-100x-verified-blocks-cross-model-judge/",
     "slug": "100x-verified-blocks-cross-model-judge",
     "transcript": true
+  },
+  {
+    "id": "X1M1ceOcGjs",
+    "channel": "AI LABS",
+    "date": "2026-12-08",
+    "title": "Google's New Way Of Using Claude Code Is Actually Insane",
+    "summary": "Google released a kit of agent skills (Gemini frontend design, Modern Web Guidance, Chrome DevTools MCP, extract-design.md) that counter default AI design mistakes. Google's own tests report Claude Code with Opus 5.5 getting web best-practice details right 54% of the time without the guidance skill and 94% with it. The idea worth keeping: give agents a searchable, maintained guide library plus a self-verification loop (screenshots, measured performance) instead of relying on training data, and put an explicit line in CLAUDE.md/AGENTS.md because agents often don't invoke an installed skill on their own.",
+    "tags": [
+      "agent-skills",
+      "claude-code",
+      "frontend-design",
+      "self-verification",
+      "chrome-devtools-mcp"
+    ],
+    "score": 4,
+    "page": "2026-12-08-google-design-skills-for-agents/",
+    "slug": "google-design-skills-for-agents",
+    "transcript": true
   }
 ]
