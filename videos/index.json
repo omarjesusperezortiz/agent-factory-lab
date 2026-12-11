@@ -445,5 +445,23 @@
     "page": "2026-12-08-google-design-skills-for-agents/",
     "slug": "google-design-skills-for-agents",
     "transcript": true
+  },
+  {
+    "id": "0niAU07t8cc",
+    "channel": "AI LABS",
+    "date": "2026-12-10",
+    "title": "Anthropic Just Released A New Way Of Using Claude Code",
+    "summary": "Addy Osmani (Anthropic) argues most people use coding agents at ~2x while believing they're at 10x, because models inherit human-scale timelines from training data and users only test them on small tasks. He proposes a 2x/5x/10x/100x ladder, a prompt that divides estimates by 30 and sorts blockers into real, inherited and verification-gap constraints, and learnings.md and impossible.md files to track agent failures. The idea worth keeping: verification gaps are the real bottleneck, so write a checkable definition of done and log every undo or failed task so you can tell a model limit from an unclear request.",
+    "tags": [
+      "agent-workflows",
+      "verification",
+      "planning-prompts",
+      "multi-agent",
+      "claude-md"
+    ],
+    "score": 4,
+    "page": "2026-12-10-addy-osmani-agent-ambition-verification-gaps/",
+    "slug": "addy-osmani-agent-ambition-verification-gaps",
+    "transcript": true
   }
 ]

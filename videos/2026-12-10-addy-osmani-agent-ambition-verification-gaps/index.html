@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your ambition is the limit: Addy Osmani's 2x→100x ladder, divide-by-30 and verification gaps</title>
+<style>
+:root { --bg:#f4f4f2; --fg:#151515; --muted:#666; --accent:#c4623f; --line:#ddd; --panel:#fff;
+  --sans:"Inter", ui-sans-serif, system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a68; --line:#262a2c; --panel:#141719; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0b0d0e; --fg:#ececec; --muted:#9a9a9a; --accent:#e08a68; --line:#262a2c; --panel:#141719; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+nav.top { max-width:1180px; margin:0 auto; padding:14px 16px 0; display:flex; gap:18px; flex-wrap:wrap; font-size:13px; }
+nav.top a { color:var(--accent); text-decoration:none; } nav.top a:hover { text-decoration:underline; }
+main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; display:grid; gap:18px; }
+h1 { margin:0; font-size:28px; letter-spacing:-.02em; line-height:1.2; } .lede { color:var(--muted); max-width:78ch; margin:0; }
+h2 { margin:22px 0 0; font-size:19px; letter-spacing:-.01em; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { background:var(--panel); border:0; border-right:1px solid var(--line); padding:6px 12px; cursor:pointer; color:var(--muted); font:inherit; font-size:13px; }
+.seg button[aria-pressed="true"] { color:var(--fg); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.play { font:inherit; font-size:13px; font-weight:600; background:var(--accent); color:var(--bg); border:0; border-radius:8px; padding:7px 13px; cursor:pointer; }
+.cap { border-left:3px solid var(--accent); padding:4px 0 4px 14px; max-width:84ch; } .cap p { margin:0 0 4px; } .cap small { color:var(--muted); }
+.ao-tbl { width:100%; border-collapse:collapse; font-size:14px; }
+.ao-tbl th, .ao-tbl td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); }
+.ao-tbl th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:600; }
+.ao-wrap { overflow-x:auto; }
+.ao-prompt { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font:13px/1.6 var(--mono); white-space:pre-wrap; margin:0; }
+.ao-prompts { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+.ao-prompts h3 { margin:0 0 6px; font-size:14px; }
+.ao-src li { margin-bottom:4px; } .ao-src a, .ao-note a { color:var(--accent); }
+.ao-note { color:var(--muted); font-size:13px; max-width:84ch; margin:0; }
+
+/* ---- stage: always dark, every class prefixed .x / .ao- ---- */
+.x { --c:#d97757; --rose:#c46a6f; --card:#1c1c1c; --card2:#232323; --ln:#2e2e2e; --tx:#ececec; --mu:#8d8d8d; --gr:#7bd88f; --yl:#e8c468; --rd:#f0716a;
+  --real:#6aa5e0; --inh:#e0b25c; --gap:#b58be0; --unc:#e0a060; --mod:#5fc9b0;
+  background:#0e0e0e; color:var(--tx); border:1px solid #222; border-radius:14px; min-height:460px; padding:26px; position:relative; overflow:hidden;
+  display:grid; align-content:center; }
+.x .vc { background:var(--card); border:1px solid var(--ln); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+.x .vi { opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; } .x .vi.on { opacity:1; transform:none; }
+.x .mu { color:var(--mu); } .x .co { color:var(--c); } .x .gr { color:var(--gr); } .x .mono { font-family:var(--mono); }
+.x .ao-pill { display:inline-flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--ln); border-radius:99px; padding:5px 12px; font-weight:600; font-size:13px; white-space:nowrap; }
+.x .ao-wh { display:flex; align-items:center; gap:6px; padding:9px 12px; border-bottom:1px solid var(--ln); }
+.x .ao-wh i { width:9px; height:9px; border-radius:50%; background:#ff5f57; } .x .ao-wh i:nth-child(2) { background:#febc2e; } .x .ao-wh i:nth-child(3) { background:#28c840; }
+.x .ao-wh span { margin:0 auto; font:11px var(--mono); color:var(--mu); }
+.x .ao-crab { display:inline-block; vertical-align:middle; }
+.x .ao-sk { display:block; height:7px; border-radius:99px; background:#3a3a3a; margin:6px 0; }
+
+/* scene 1: human timelines */
+.x .ao-tl { display:grid; grid-template-columns:96px repeat(12, 1fr); gap:5px; width:min(860px,100%); margin:0 auto; align-items:center; }
+.x .ao-tl .ao-h { font:11px var(--mono); color:var(--mu); text-align:center; }
+.x .ao-tl .ao-who { font-size:12px; color:var(--mu); display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.x .ao-cell { height:34px; border-radius:6px; background:#161616; border:1px dashed #2a2a2a; transition:background .35s, border-color .35s; }
+.x .ao-cell.hm { background:#2a3440; border:1px solid #3b4b5c; }
+.x .ao-cell.ag { background:color-mix(in srgb, var(--c) 55%, #1c1c1c); border:1px solid var(--c); }
+.x .ao-cell.idle { border-color:#4a3a2e; background:repeating-linear-gradient(45deg,#1a1512 0 6px,#141110 6px 12px); }
+.x .ao-span { grid-column:2 / -1; font-size:12px; color:var(--mu); text-align:center; }
+.x .ao-why { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:22px; }
+.x .ao-why .vc { padding:10px 14px; font-size:13px; max-width:330px; }
+
+/* scene 2: ladder */
+.x .ao-lad { display:flex; gap:18px; align-items:stretch; justify-content:center; width:min(760px,100%); margin:0 auto; }
+.x .ao-rail { position:relative; width:44px; flex:none; }
+.x .ao-rail:before { content:""; position:absolute; left:20px; top:0; bottom:0; width:3px; background:#2a2a2a; border-radius:3px; }
+.x .ao-climb { position:absolute; left:2px; top:100%; transition:top .8s cubic-bezier(.3,.8,.3,1); }
+.x .ao-rungs { display:flex; flex-direction:column-reverse; gap:10px; flex:1; }
+.x .ao-rung { display:grid; grid-template-columns:64px 1fr; gap:12px; align-items:center; padding:10px 14px; opacity:.35; transition:opacity .4s, border-color .4s; position:relative; }
+.x .ao-rung.on { opacity:1; border-color:#4a3a30; }
+.x .ao-rung b.ao-lv { font:700 22px var(--mono); color:var(--c); }
+.x .ao-rung .ao-ag { font-size:13px; } .x .ao-rung .ao-you { font-size:12.5px; color:var(--mu); }
+.x .ao-rung .ao-you em { color:var(--tx); font-style:normal; font-weight:600; }
+.x .ao-tag { position:absolute; right:10px; top:-11px; font-size:11px; padding:2px 9px; border-radius:99px; white-space:nowrap; opacity:0; transition:opacity .4s; }
+.x .ao-tag.on { opacity:1; }
+.x .ao-tag.ao-here { background:#3a3220; color:var(--yl); border:1px solid #6a5a30; }
+.x .ao-tag.ao-think { background:transparent; color:var(--mu); border:1px dashed #555; }
+
+/* scene 3: ask bigger */
+.x .ao-s3 { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:center; width:min(980px,100%); margin:0 auto; }
+.x .ao-rosebg { background:var(--rose); border-radius:14px; padding:16px; }
+.x .ao-cc { background:#1b1b1b; border-radius:10px; overflow:hidden; font:12.5px/1.55 var(--mono); }
+.x .ao-cc .ao-hd { display:flex; gap:10px; align-items:center; padding:10px 14px; }
+.x .ao-cc .ao-bd { padding:10px 14px 14px; border-top:1px solid #2a2a2a; min-height:170px; }
+.x .ao-cc .ao-typed { white-space:pre-wrap; }
+.x .ao-cc .ao-pond { color:var(--c); margin-top:8px; opacity:0; transition:opacity .3s; } .x .ao-cc .ao-pond.on { opacity:1; }
+.x .ao-nudge { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.x .ao-nudge .ao-pill { font-weight:500; font-size:12px; border-color:#4a3a30; }
+.x .ao-ans { display:grid; gap:10px; }
+.x .ao-ans .vc { padding:10px 14px; font-size:13px; }
+.x .ao-ans b { display:block; font-size:12px; color:var(--c); font-weight:600; }
+
+/* scene 4: divide by 30 */
+.x .ao-s4 { width:min(900px,100%); margin:0 auto; display:grid; gap:16px; }
+.x .ao-trk { position:relative; height:74px; }
+.x .ao-ticks { position:absolute; inset:0 0 auto 0; height:16px; display:grid; grid-template-columns:repeat(13,1fr); font:10px var(--mono); color:#555; }
+.x .ao-ticks span { border-left:1px solid #262626; padding-left:3px; white-space:nowrap; overflow:hidden; }
+.x .ao-bar { position:absolute; left:0; top:24px; height:40px; width:100%; border-radius:8px; background:#2a3440; border:1px solid #3b4b5c;
+  transition:width 1s cubic-bezier(.4,.1,.2,1), background .5s, border-color .5s; display:flex; align-items:center; padding:0 12px; overflow:visible; }
+.x .ao-bar.fast { background:color-mix(in srgb, var(--c) 55%, #1c1c1c); border-color:var(--c); }
+.x .ao-bar .ao-bl { white-space:nowrap; font-size:13px; font-weight:600; transition:transform .6s; }
+.x .ao-bar.fast { padding:0; }
+.x .ao-bar.fast .ao-bl { margin-left:calc(100% + 10px); }
+.x .ao-div { position:absolute; right:12px; top:32px; font:700 18px var(--mono); z-index:1; }
+.x .ao-bins { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.x .ao-bin { padding:12px 14px; min-height:132px; }
+.x .ao-bin h4 { margin:0 0 8px; display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px; }
+.x .ao-bin.r h4 { color:var(--real); background:#1d2a38; } .x .ao-bin.i h4 { color:var(--inh); background:#332a18; } .x .ao-bin.g h4 { color:var(--gap); background:#2c2238; }
+.x .ao-bin.g { border-color:#4a3a60; }
+.x .ao-bin p { margin:0 0 8px; font-size:12px; color:var(--mu); }
+.x .ao-chip { display:block; font-size:13px; padding:6px 10px; border-radius:8px; background:var(--card2); border:1px solid var(--ln); margin-top:6px;
+  opacity:0; transform:translateY(-14px); transition:opacity .45s, transform .45s, color .4s; }
+.x .ao-chip.on { opacity:1; transform:none; }
+.x .ao-chip.ao-drop { color:var(--mu); text-decoration:line-through; }
+.x .ao-chip .ao-x { float:right; font-size:11px; color:var(--inh); text-decoration:none; opacity:0; transition:opacity .3s; } .x .ao-chip.ao-drop .ao-x { opacity:1; }
+
+/* scene 5: verification loop */
+.x .ao-s5 { display:flex; gap:28px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.x .ao-ring { position:relative; width:380px; height:340px; flex:none; }
+.x .ao-ring svg.ao-circ { position:absolute; inset:0; }
+.x .ao-st { position:absolute; width:132px; transform:translate(-50%,-50%); padding:8px 10px; font-size:12px; text-align:center; transition:border-color .3s, box-shadow .3s; }
+.x .ao-st b { display:block; font-size:12.5px; }
+.x .ao-st.act { border-color:var(--c); box-shadow:0 0 0 3px rgba(217,119,87,.18); }
+.x .ao-st.bad { border-color:var(--rd); } .x .ao-st.ok { border-color:#2f5a3a; }
+.x .ao-tok { position:absolute; width:14px; height:14px; border-radius:50%; background:var(--c); transform:translate(-50%,-50%); transition:left .55s ease, top .55s ease, background .3s; z-index:2; box-shadow:0 0 12px var(--c); }
+.x .ao-ctr { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; font-size:12px; color:var(--mu); }
+.x .ao-ctr .ao-res { font:700 20px var(--mono); color:var(--tx); display:block; transition:color .3s; }
+.x .ao-pix { width:min(300px,100%); padding:12px 14px; font-size:12.5px; }
+.x .ao-pix .ao-two { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+.x .ao-pix .ao-mock { background:#f3efe8; border-radius:6px; padding:8px; height:84px; position:relative; }
+.x .ao-pix .ao-mock i { display:block; height:6px; border-radius:99px; background:#2a2a2a; margin:4px 0; }
+.x .ao-pix .ao-mock u { display:block; width:46%; height:12px; border-radius:4px; background:var(--c); margin-top:8px; transition:width .6s, margin .6s; }
+.x .ao-pix .ao-mock.ao-b u { width:30%; margin-left:20%; }
+.x .ao-pix .ao-mock.ao-b.ok u { width:46%; margin-left:0; }
+.x .ao-pix .ao-ml { font:10px var(--mono); color:var(--mu); text-align:center; }
+
+/* scene 6: slop meter */
+.x .ao-s6 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 110px; gap:18px; align-items:stretch; width:min(940px,100%); margin:0 auto; }
+.x .ao-ed { font:12px/1.7 var(--mono); }
+.x .ao-ed .ao-ln { padding:0 12px; display:flex; gap:10px; } .x .ao-ed .ao-ln span:first-child { color:#555; width:14px; text-align:right; flex:none; }
+.x .ao-ed .ao-hl { color:var(--c); }
+.x .ao-ed .ao-fname { font:11px var(--mono); color:var(--mu); padding:8px 12px 4px; }
+.x .ao-ev { display:flex; gap:6px; flex-wrap:wrap; padding:10px 12px; min-height:46px; }
+.x .ao-ev .ao-pill { font-size:11px; padding:3px 9px; }
+.x .ao-ev .ao-u { color:var(--rd); border-color:#5a2a2a; } .x .ao-ev .ao-f { color:var(--yl); border-color:#5a4a2a; }
+.x .ao-lm .ao-ln { opacity:0; transform:translateX(-8px); transition:opacity .4s, transform .4s; } .x .ao-lm .ao-ln.on { opacity:1; transform:none; }
+.x .ao-gauge { position:relative; padding:12px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:11px; color:var(--mu); text-align:center; }
+.x .ao-gauge .ao-tube { position:relative; width:30px; flex:1; min-height:170px; background:#161616; border:1px solid var(--ln); border-radius:99px; overflow:hidden; }
+.x .ao-gauge .ao-lvl { position:absolute; left:0; right:0; bottom:0; height:0; background:var(--gr); transition:height .5s, background .5s; }
+.x .ao-gauge .ao-lim { position:absolute; left:-4px; right:-4px; bottom:62%; border-top:2px dashed var(--yl); }
+.x .ao-alert { margin-top:14px; text-align:center; }
+.x .ao-alert .ao-pill { border-color:#6a5a30; color:var(--yl); white-space:normal; }
+
+/* scene 7: impossible.md */
+.x .ao-s7 { width:min(900px,100%); margin:0 auto; display:grid; gap:14px; }
+.x .ao-imp { padding:0 0 6px; overflow:hidden; }
+.x .ao-imp .ao-it { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--ln); flex-wrap:wrap; }
+.x .ao-imp .ao-it b { font-size:13px; }
+.x .ao-rt { display:inline-block; font-size:11px; padding:2px 8px; border-radius:6px; white-space:nowrap; }
+.x .ao-rt.u { color:var(--unc); background:#33261a; } .x .ao-rt.g { color:var(--gap); background:#2c2238; } .x .ao-rt.m { color:var(--mod); background:#173029; }
+.x .ao-tr { display:grid; grid-template-columns:150px 1fr 1fr 150px; gap:14px; padding:8px 16px; align-items:center; font-size:13px; border-bottom:1px solid #242424; }
+.x .ao-tr.ao-th { font-size:11px; color:var(--mu); }
+.x .ao-tr .ao-sk { margin:0; }
+.x .ao-slot { height:22px; border:1px dashed #444; border-radius:6px; display:flex; align-items:center; padding:0 4px; }
+.x .ao-slot .ao-rt { opacity:0; transform:scale(.7); transition:opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+.x .ao-slot.on { border-color:transparent; } .x .ao-slot.on .ao-rt { opacity:1; transform:none; }
+.x .ao-tally { display:flex; height:30px; border-radius:8px; overflow:hidden; background:#161616; border:1px solid var(--ln); }
+.x .ao-tally i { width:0; transition:width .8s cubic-bezier(.3,.8,.3,1); display:flex; align-items:center; justify-content:center; font:600 11px var(--sans); font-style:normal; color:#0e0e0e; white-space:nowrap; overflow:hidden; }
+.x .ao-tally .u { background:var(--unc); } .x .ao-tally .g { background:var(--gap); } .x .ao-tally .m { background:var(--mod); }
+.x .ao-verdict { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; font-size:13px; }
+.x .ao-verdict b { font-size:15px; }
+
+@media (max-width:760px) {
+  .x { padding:18px 12px; min-height:0; }
+  .x .ao-tl { grid-template-columns:62px repeat(12, 1fr); gap:3px; } .x .ao-tl .ao-who { font-size:10.5px; } .x .ao-cell { height:26px; }
+  .x .ao-tl .ao-h { font-size:8.5px; }
+  .x .ao-rung { grid-template-columns:46px 1fr; padding:8px 10px; } .x .ao-rung b.ao-lv { font-size:17px; } .x .ao-rail { width:34px; }
+  .x .ao-s3 { grid-template-columns:1fr; } .x .ao-cc .ao-bd { min-height:0; }
+  .x .ao-bins { grid-template-columns:1fr; } .x .ao-bin { min-height:0; }
+  .x .ao-ring { width:330px; height:300px; } .x .ao-st { width:112px; font-size:11px; }
+  .x .ao-s6 { grid-template-columns:1fr 80px; } .x .ao-s6 > :first-child { grid-column:1 / -1; } .x .ao-gauge .ao-tube { min-height:120px; }
+  .x .ao-tr { grid-template-columns:96px 1fr 104px; } .x .ao-tr > :nth-child(3) { display:none; }
+  .x .ao-tally i { font-size:9.5px; }
+}
+@media (max-width:380px) { .x .ao-ring { transform:scale(.86); transform-origin:left top; height:262px; width:300px; } }
+</style>
+</head>
+<body>
+<nav class="top"><a href="../../research/#videos">← Video feed</a><a href="https://www.youtube.com/watch?v=0niAU07t8cc" target="_blank" rel="noopener">▶ Watch the video (AI LABS, 13:27)</a></nav>
+<main>
+  <h1>Your ambition holds the agent back: Addy Osmani's 2x→100x ladder, “divide by 30” and verification gaps</h1>
+  <p class="lede">AI LABS walks through a new way of working from <b>Addy Osmani</b> (engineer at Anthropic). His claim: most people think agents make them 10x faster, but they are stuck at 2x. Agents plan on human timelines, and we only ever hand them small tasks. The scenes follow his own running example, a <b>“sign in with a work account” feature for business customers</b> planned for 3 months. They end with the three files that keep the agent honest: a done definition with tests, <code>learnings.md</code> and <code>impossible.md</code>.</p>
+  <div class="ctl"><div class="seg" id="steps"></div><button type="button" class="play" id="play">▶ Play all</button></div>
+  <div class="x" id="stage"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+
+  <h2>Addy's two prompts (as shown on screen)</h2>
+  <div class="ao-prompts">
+    <div><h3>1 · Aim bigger: the two-person startup</h3>
+<pre class="ao-prompt">If you were a two-person startup starting today with the latest AI tools, going after our product's customers, where would you start, what would you deliberately not build, and what do our users put up with today that you'd get rid of? Which of those could we build ourselves in two weeks, and what would stop us?</pre></div>
+    <div><h3>2 · Shrink the plan: divide by 30</h3>
+<pre class="ao-prompt">Here's our roadmap for next quarter: [roadmap]. Here's our prioritized backlog: [backlog].
+Assume it's now 10x cheaper to build things, but we have the same review capacity, the same amount of user attention and the same decision-making process. Taking that seriously, how would you rewrite the roadmap? What could we try that isn't on it? Divide each estimate by 30. What would have to be true to hit that, sorted into real constraints, inherited constraints and verification gaps? Which decisions are we debating that we should test instead, and what's the cheapest test, with success criteria and kill dates? What would we need to ship safely at this pace? What should we stop doing? Don't water the answer down to fit our current pace.</pre></div>
+  </div>
+
+  <h2>What this means for the agent factory</h2>
+  <div class="ao-wrap"><table class="ao-tbl">
+    <thead><tr><th>Idea from the video</th><th>Action for us</th></tr></thead>
+    <tbody>
+      <tr><td>Most teams sit at 2x and think they're at 10x</td><td>Label each factory workflow with its level (2x review, 5x coordinate, 10x verify, 100x judge). Then say which part of the setup blocks the next level.</td></tr>
+      <tr><td>Divide every estimate by 30; sort the blockers into real, inherited and verification gaps</td><td>Run prompt 2 on the factory roadmap. Drop the inherited steps, such as approvals that exist only because building used to be slow. Turn each verification gap into an eval in the Console.</td></tr>
+      <tr><td>Write down what “done” means before the agent starts</td><td>Every issue the factory picks up gets pass/fail criteria. A test-author agent writes the tests first. A builder agent runs until they pass, then answers “what can't you check yet?”</td></tr>
+      <tr><td>No test for looks: use a prototype as the pixel target</td><td>For UI work, approve a throwaway <code>prototype.html</code> first. Compare the build against it with screenshots, not by eye.</td></tr>
+      <tr><td>Slop meter: <code>learnings.md</code>, read via CLAUDE.md</td><td>Log every undo or fix the human asks for. Track how fast the file grows per week as a Costs/Evals metric. Raise the size of tasks only while it stays flat.</td></tr>
+      <tr><td><code>impossible.md</code> with three reasons</td><td>Keep one list of failed tasks, each with its reason. When a new model ships, rerun them with a clearer request and a way to check the result.</td></tr>
+      <tr><td>When building is cheaper than planning, skip the plan</td><td>For contested design questions, let parallel agents build the variants and compare them instead of writing a doc.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Sources</h2>
+  <ul class="ao-src">
+    <li><a href="https://www.youtube.com/watch?v=0niAU07t8cc" target="_blank" rel="noopener">AI LABS: “Anthropic Just Released A New Way Of Using Claude Code”</a> (13:27). Transcript and on-screen prompts are the basis for every scene.</li>
+    <li>Addy Osmani's original write-up, as the video summarises it. The video links no URL, and this page couldn't fetch one, so the wording above comes from the video's on-screen captures.</li>
+    <li>Lauren Tan, quoted in the video: prompts “should feel a little delusional”.</li>
+  </ul>
+  <p class="ao-note">In scenes 6 and 7, the learnings entries and the reason for each impossible.md task are illustrative. The video shows the task names and the three reason tags, not which reason goes with which task.</p>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = (el, sel) => el.querySelectorAll(sel).forEach(n => n.classList.add('on'));
+  const count = (node, to, ms, fmt = v => v) => { if (reduced) { node.textContent = fmt(to); return; } const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / ms); node.textContent = fmt(Math.round(to * p)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const win = url => `<div class="ao-wh"><i></i><i></i><i></i><span>${url}</span></div>`;
+  // the video's pixel crab (Claude Code mascot style), drawn as an 11×8 grid
+  const crab = (w = 28) => `<svg class="ao-crab" width="${w}" height="${w * 8 / 11}" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="1" width="9" height="5" fill="#d97757"/><rect x="0" y="3" width="1" height="1" fill="#d97757"/><rect x="10" y="3" width="1" height="1" fill="#d97757"/>
+    <rect x="3" y="2" width="1" height="1" fill="#111"/><rect x="7" y="2" width="1" height="1" fill="#111"/>
+    ${[2, 4, 6, 8].map(x => `<rect x="${x}" y="6" width="1" height="2" fill="#d97757"/>`).join('')}</svg>`;
+  const human = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#6a8bb0"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#6a8bb0"/></svg>`;
+
+  const SCENES = [
+    { k:'Human timelines',
+      cap:'<p><b>Agents plan as if humans will do the work.</b> Their training data only holds plans made by people, for people, so a 3-month estimate looks normal to them. And because we only ever hand them small tasks, we never learn how far they can go.</p><small>The agent row finishes the same SSO feature in days. The rest of the quarter sits idle because nobody asked for more.</small>',
+      html:() => `<div>
+        <div class="ao-tl">
+          <span></span>${Array.from({ length: 12 }, (_, i) => `<span class="ao-h">W${i + 1}</span>`).join('')}
+          <span class="ao-who">${human} human</span>${'<i class="ao-cell ao-hc"></i>'.repeat(12)}
+          <span class="ao-who">${crab(22)} agent</span>${'<i class="ao-cell ao-ac"></i>'.repeat(12)}
+          <span></span><span class="ao-span vi" data-s="2">SSO sign-in for business customers · planned: <b style="color:var(--tx)">3 months</b> · <span class="co">agent done in week 1, then idle</span></span>
+        </div>
+        <div class="ao-why">
+          <div class="vc vi" data-s="3"><b class="co">① the model</b><br>trained on plans “by humans, for humans”. It has never seen a timeline that isn't human.</div>
+          <div class="vc vi" data-s="4"><b class="co">② us</b><br>easy tasks go well, so we keep giving easy tasks, and we conclude it can't do more.</div>
+        </div></div>`,
+      run:(t, el) => {
+        const hc = el.querySelectorAll('.ao-hc'), ac = el.querySelectorAll('.ao-ac');
+        hc.forEach((c, i) => t(() => c.classList.add('hm'), 200 + i * 140));
+        t(() => ac[0].classList.add('ag'), 400);
+        ac.forEach((c, i) => { if (i) t(() => c.classList.add('idle'), 800 + i * 60); });
+        t(() => on(el, '[data-s="2"]'), 1900);
+        t(() => on(el, '[data-s="3"]'), 2500);
+        t(() => on(el, '[data-s="4"]'), 3100);
+        return 3800;
+      } },
+
+    { k:'2x → 100x ladder',
+      cap:'<p><b>Every rung moves you further from doing the work and closer to judging it.</b> Most people building with agents are stuck on 2x but believe they are on 10x.</p><small>Each level needs a different part of your setup changed, usually the part that stops the agent going further on its own.</small>',
+      html:() => `<div class="ao-lad">
+        <div class="ao-rail"><div class="ao-climb">${crab(36)}</div></div>
+        <div class="ao-rungs">
+          ${[
+            ['2x', 'Same small features, faster. MCPs connect tools; skills hold reusable workflows.', 'doing → <em>reviewing</em>'],
+            ['5x', 'Several agents in parallel; a clear workflow tells each what to do. Hand-off steps drop out.', 'reviewing → <em>coordinating</em>'],
+            ['10x', 'The plan itself changes: whole sets of features at once instead of one.', 'coordinating → <em>checking it all works</em>'],
+            ['100x', 'Past the plan: what should exist, what to drop. The agent takes the goal and finds the path.', 'checking → <em>judgment and taste</em>'],
+          ].map(([l, a, y], i) => `<div class="vc ao-rung" data-i="${i}">
+            ${i === 0 ? '<span class="ao-tag ao-here">most people are here</span>' : ''}${i === 2 ? '<span class="ao-tag ao-think">…where they think they are</span>' : ''}
+            <b class="ao-lv">${l}</b><div><div class="ao-ag">${a}</div><div class="ao-you">your job: ${y}</div></div></div>`).join('')}
+        </div></div>`,
+      run:(t, el) => {
+        const rungs = el.querySelectorAll('.ao-rung'), cl = el.querySelector('.ao-climb'), rail = el.querySelector('.ao-rail');
+        const go = i => { const r = rungs[i]; cl.style.top = (r.offsetTop - rail.offsetTop + r.offsetHeight / 2 - 14) + 'px'; r.classList.add('on'); };
+        rungs.forEach((_, i) => t(() => go(i), 300 + i * 850));
+        t(() => on(el, '.ao-tag'), 3900);
+        return 4600;
+      } },
+
+    { k:'Ask bigger',
+      cap:'<p><b>Ask for more than feels safe, and give the agent permission to go big.</b> Addy\'s first prompt makes the agent play a two-person startup coming for your customers. It drops your old plans and timelines and looks at the product with fresh eyes.</p><small>Nudge words help because the training data comes from when going big did not make sense: “be bold”, “we can definitely do our own thing”, “don\'t be scared to boil the ocean”.</small>',
+      html:() => `<div class="ao-s3">
+        <div class="ao-rosebg vi" data-s="1"><div class="ao-cc">
+          <div class="ao-hd">${crab(34)}<div><b>Claude Code</b><br><span class="mu">~/my-app · Startup strategy</span></div></div>
+          <div class="ao-bd"><span class="mu">›</span> <span class="ao-typed"></span><div class="ao-pond">✻ Pondering…</div></div></div></div>
+        <div>
+          <div class="ao-nudge">${['be bold', 'we can definitely do our own thing', "don't be scared to boil the ocean"].map(w => `<span class="ao-pill vi" data-s="n">“${w}”</span>`).join('')}</div>
+          <div class="ao-ans">
+            ${[['Where it would start', 'the product a brand-new company builds to win your customers'], ["What it won't build", 'the parts that exist only because of old plans'], ['What users put up with today', 'the real problems, so people actually use it'], ['Buildable in 2 weeks · what stops us', 'ideas you can start on right away']]
+              .map(([h, d]) => `<div class="vc vi" data-s="a"><b>${h}</b>${d}</div>`).join('')}
+          </div></div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="1"]'), 100);
+        const s = "If you were a two-person startup starting today with the latest AI tools, going after our product's customers, where would you start, what would you deliberately not build…";
+        const ty = el.querySelector('.ao-typed'), step = 3;
+        for (let i = 0; i <= s.length; i += step) t(() => { ty.textContent = s.slice(0, i + step); }, 400 + i * 9);
+        t(() => el.querySelector('.ao-pond').classList.add('on'), 2100);
+        el.querySelectorAll('[data-s="n"]').forEach((n, i) => t(() => n.classList.add('on'), 600 + i * 350));
+        el.querySelectorAll('[data-s="a"]').forEach((n, i) => t(() => n.classList.add('on'), 2500 + i * 380));
+        return 4300;
+      } },
+
+    { k:'Divide by 30',
+      cap:'<p><b>Divide each estimate by 30, then sort everything in the way into three bins.</b> Real constraints take time however fast you build. Inherited constraints exist only because building used to be slow, so you drop them. Verification gaps are the work nobody can check yet.</p><small>Addy\'s SSO example lands at about 2 weeks, not 3 days. The short date is a probe, not a promise. It shows where the time was really going, and real users see the feature sooner.</small>',
+      html:() => `<div class="ao-s4">
+        <div class="ao-trk">
+          <div class="ao-ticks">${Array.from({ length: 13 }, (_, i) => `<span>W${i + 1}</span>`).join('')}</div>
+          <div class="ao-bar"><span class="ao-bl">Sign in with a work account · <span class="ao-dur">3 months</span></span></div>
+          <span class="ao-div co vi" data-s="d">÷ 30</span>
+        </div>
+        <div class="ao-bins">
+          <div class="vc ao-bin r vi" data-s="b"><h4>Real constraints</h4><p>take time no matter how fast the work gets done</p>
+            <span class="ao-chip" data-c="1">🛡 security review</span><span class="ao-chip" data-c="2">customers' IT teams on board</span></div>
+          <div class="vc ao-bin i vi" data-s="b"><h4>Inherited</h4><p>exist because building used to be slow</p>
+            <span class="ao-chip" data-c="3">📄 planning doc approved twice <span class="ao-x">drop it</span></span></div>
+          <div class="vc ao-bin g vi" data-s="b"><h4>Verification gaps</h4><p>no way to check the work yet: <b style="color:var(--gap)">the real problem</b></p>
+            <span class="ao-chip" data-c="4">does the sign-in page look good? no test can say</span></div>
+        </div></div>`,
+      run:(t, el) => {
+        const bar = el.querySelector('.ao-bar'), dur = el.querySelector('.ao-dur');
+        t(() => on(el, '[data-s="d"]'), 400);
+        t(() => { bar.style.width = (3 / 91 * 100) + '%'; bar.classList.add('fast'); dur.textContent = '3 days'; }, 1000);
+        t(() => on(el, '[data-s="b"]'), 1900);
+        [1, 2, 3, 4].forEach((c, i) => t(() => el.querySelector(`[data-c="${c}"]`).classList.add('on'), 2300 + i * 380));
+        t(() => el.querySelector('[data-c="3"]').classList.add('ao-drop'), 4000);
+        t(() => { bar.style.width = (14 / 91 * 100) + '%'; dur.textContent = '≈ 2 weeks'; }, 4500);
+        return 5600;
+      } },
+
+    { k:'Close the gap',
+      cap:'<p><b>Agents build broken features as fast as working ones, so define “done” as something checkable before they start.</b> A test-author agent writes the tests first and the builder runs until they all pass. Then ask the agent what it can\'t check yet, and give it that.</p><small>Looks have no test case. Build a quick prototype page with a prototype skill, iterate there because it is cheap, and use it as the pixel-perfect target.</small>',
+      html:() => {
+        const st = [['Define done', 'pass / fail, written'], ['Test-author agent', 'writes the tests first'], ['Agent builds', 'SSO sign-in'], ['Run tests', 'pass or fail'], ['“What can\'t you check?”', 'add what it asks for']];
+        const cx = 190, cy = 170, r = 128;
+        const pos = st.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / st.length; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+        return `<div class="ao-s5">
+          <div class="ao-ring" data-pos='${JSON.stringify(pos)}'>
+            <svg class="ao-circ" viewBox="0 0 380 340" width="100%" height="100%"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2a2a2a" stroke-width="2" stroke-dasharray="4 6"/></svg>
+            ${st.map(([b, s], i) => `<div class="vc ao-st" style="left:${pos[i][0] / 3.8}%;top:${pos[i][1] / 3.4}%"><b>${b}</b><span class="mu">${s}</span></div>`).join('')}
+            <div class="ao-tok" style="left:${pos[0][0] / 3.8}%;top:${pos[0][1] / 3.4}%"></div>
+            <div class="ao-ctr">tests<span class="ao-res">–</span></div>
+          </div>
+          <div class="vc ao-pix vi" data-s="p"><b>Visual gap → prototype skill</b><br><span class="mu">no test says if it “looks right”</span>
+            <div class="ao-two"><div><div class="ao-mock"><i style="width:70%"></i><i style="width:50%"></i><u></u></div><div class="ao-ml">prototype.html · target</div></div>
+              <div><div class="ao-mock ao-b"><i style="width:70%"></i><i style="width:50%"></i><u></u></div><div class="ao-ml">build</div></div></div>
+            <span class="ao-pill" style="font-size:12px">match <span class="ao-m mono">72</span>%</span></div>
+        </div>`;
+      },
+      run:(t, el) => {
+        const ring = el.querySelector('.ao-ring'), pos = JSON.parse(ring.dataset.pos), tok = el.querySelector('.ao-tok');
+        const sts = el.querySelectorAll('.ao-st'), res = el.querySelector('.ao-res');
+        const visit = (i, ms) => t(() => { sts.forEach(s => s.classList.remove('act')); sts[i].classList.add('act'); tok.style.left = pos[i][0] / 3.8 + '%'; tok.style.top = pos[i][1] / 3.4 + '%'; }, ms);
+        [0, 1, 2, 3].forEach((i, k) => visit(i, 200 + k * 650));
+        t(() => { sts[3].classList.add('bad'); res.textContent = '4 / 7'; res.style.color = 'var(--rd)'; tok.style.background = 'var(--rd)'; }, 2350);
+        visit(2, 2900);
+        t(() => { tok.style.background = ''; }, 2900);
+        visit(3, 3450);
+        t(() => { sts[3].classList.replace('bad', 'ok'); res.textContent = '7 / 7'; res.style.color = 'var(--gr)'; }, 3800);
+        visit(4, 4200);
+        t(() => on(el, '[data-s="p"]'), 1600);
+        t(() => { el.querySelector('.ao-b').classList.add('ok'); count(el.querySelector('.ao-m'), 99, 900, v => Math.max(72, v)); }, 4300);
+        return 5400;
+      } },
+
+    { k:'Slop meter',
+      cap:'<p><b>Tests only catch what they were written for. Count how often you undo or fix the agent\'s work.</b> Addy calls this the slop meter: a <code>learnings.md</code> file the agent appends to after every undo or fix. CLAUDE.md tells it to read the file first, because agents don\'t read files they aren\'t pointed at.</p><small>Glance at the file once a week. If it is growing, tighten your checks before you ask for anything bigger. (The entries here are illustrative.)</small>',
+      html:() => `<div>
+        <div class="ao-s6">
+          <div class="vc ao-ed vi" data-s="c">${win('MY-APP')}<div class="ao-fname">CLAUDE.md</div>
+            <div class="ao-ln"><span>1</span><span style="color:#6aa5e0"># Project</span></div>
+            <div class="ao-ln"><span>3</span><span>Run the tests before you finish.</span></div>
+            <div class="ao-ln"><span>4</span><span class="ao-hl">Always read learnings.md first.</span></div>
+            <div class="ao-ev"></div></div>
+          <div class="vc ao-ed ao-lm vi" data-s="c"><div class="ao-fname">learnings.md</div>
+            ${['When asked to undo or fix something, write what you learned here.',
+               'SSO: keep the focus ring on the sign-in button',
+               'SSO: expired IdP cert → 500 on callback; test it',
+               "SSO: tests used a mocked IdP; that isn't done",
+               "Don't touch shared auth middleware without asking",
+               'Sign-in copy must match prototype.html'].map((l, i) => `<div class="ao-ln" data-l="${i}"><span>${i + 1}</span><span${i ? '' : ' class="mu"'}>${l}</span></div>`).join('')}
+          </div>
+          <div class="vc ao-gauge vi" data-s="c"><b style="color:var(--tx)">slop meter</b><div class="ao-tube"><div class="ao-lvl"></div><div class="ao-lim"></div></div><span><span class="ao-n mono">0</span> / week</span></div>
+        </div>
+        <div class="ao-alert vi" data-s="w"><span class="ao-pill">⚠ growing: tighten the checks before asking for anything bigger</span></div></div>`,
+      run:(t, el) => {
+        t(() => on(el, '[data-s="c"]'), 100);
+        t(() => el.querySelector('[data-l="0"]').classList.add('on'), 600);
+        const ev = el.querySelector('.ao-ev'), lvl = el.querySelector('.ao-lvl'), n = el.querySelector('.ao-n');
+        const evs = [['undo', 'ao-u'], ['fix', 'ao-f'], ['fix', 'ao-f'], ['undo', 'ao-u'], ['fix', 'ao-f']];
+        evs.forEach(([w, c], i) => t(() => {
+          ev.insertAdjacentHTML('beforeend', `<span class="ao-pill ${c}">${w}</span>`);
+          el.querySelector(`[data-l="${i + 1}"]`).classList.add('on');
+          lvl.style.height = (14 + i * 15) + '%'; n.textContent = i + 1;
+          if (i >= 4) lvl.style.background = 'var(--yl)';
+        }, 1100 + i * 600));
+        t(() => on(el, '[data-s="w"]'), 4000);
+        return 4700;
+      } },
+
+    { k:'impossible.md',
+      cap:'<p><b>Most “impossible” tasks were never the model\'s limit. They were asks that were too small or too vague.</b> Every task the agent can\'t finish goes in <code>impossible.md</code>, with what you asked, what went wrong and one of three reasons. Point CLAUDE.md at it.</p><small>When a new model ships, hand it the whole list again. Don\'t resend the same requests: make each one clearer and add a way to check the work, then let your ambition grow with whatever works.</small>',
+      html:() => {
+        const rows = [['Rebuild billing', 'u'], ['Offline sync', 'g'], ['PDF export', 'g'], ['Live chat', 'u'], ['Bulk import', 'm']];
+        const lab = { u: 'unclear request', g: 'no way to check', m: "model can't yet" };
+        return `<div class="ao-s7">
+          <div class="vc ao-imp">
+            <div class="ao-it"><b>📄 IMPOSSIBLE.md</b><span><span class="ao-rt u">unclear request</span> <span class="ao-rt g">no way to check</span> <span class="ao-rt m">model can't yet</span></span></div>
+            <div class="ao-tr ao-th"><span>Task</span><span>Asked</span><span>Went wrong</span><span>Reason</span></div>
+            ${rows.map(([n, r], i) => `<div class="ao-tr"><span>${n}</span><i class="ao-sk" style="width:${60 + (i * 17) % 35}%"></i><i class="ao-sk" style="width:${55 + (i * 23) % 40}%"></i><span class="ao-slot" data-r="${i}"><span class="ao-rt ${r}">${lab[r]}</span></span></div>`).join('')}
+          </div>
+          <div class="ao-tally"><i class="u">unclear · 2</i><i class="g">no check · 2</i><i class="m">model · 1</i></div>
+          <div class="ao-verdict vi" data-s="v"><span><b class="co">4 of 5</b> were about how we asked, not what the model can do</span><span class="ao-pill">new model ships → rerun with a clearer ask + a check</span></div>
+        </div>`;
+      },
+      run:(t, el) => {
+        el.querySelectorAll('.ao-slot').forEach((s, i) => t(() => s.classList.add('on'), 400 + i * 450));
+        const ts = el.querySelectorAll('.ao-tally i');
+        t(() => { ts[0].style.width = '40%'; ts[1].style.width = '40%'; ts[2].style.width = '20%'; }, 2900);
+        t(() => on(el, '[data-s="v"]'), 3800);
+        return 4600;
+      } },
+  ];
+
+  const stage = $('stage'); let cur = 0, auto = false, timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  $('steps').innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}">${i + 1}. ${s.k}</button>`).join('');
+  function show(i) {
+    clear(); cur = i; const s = SCENES[i];
+    $('steps').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    stage.innerHTML = s.html(); $('cap').innerHTML = s.cap;
+    const t = (fn, ms) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+    const end = s.run(t, stage);
+    if (auto) t(() => i < SCENES.length - 1 ? show(i + 1) : stop(), end + 2200);
+  }
+  function stop() { auto = false; $('play').textContent = '▶ Play all'; }
+  $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); show(+b.dataset.i); } });
+  $('play').addEventListener('click', () => { if (auto) { stop(); clear(); return; } auto = true; $('play').textContent = '❚❚ Pause'; show(cur === SCENES.length - 1 ? 0 : cur); });
+  show(0);
+})();
+</script>
+</body>
+</html>
