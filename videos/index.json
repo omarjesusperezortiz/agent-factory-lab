@@ -463,5 +463,23 @@
     "page": "2026-12-10-addy-osmani-agent-ambition-verification-gaps/",
     "slug": "addy-osmani-agent-ambition-verification-gaps",
     "transcript": true
+  },
+  {
+    "id": "qFO7XklwjQ4",
+    "channel": "AI LABS",
+    "date": "2026-12-13",
+    "title": "Insane GitHub Repos You Need To Use Right Now",
+    "summary": "Surveys seven GitHub repos for coding agents. Context Mode keeps big command outputs out of the context window, Humanizer scrubs AI-sounding copy, Egolight and Web Agent Testers give agents a browser and parallel tester personas, Floor Plan maps what the agent built, Open AEO checks whether AI assistants recommend your app, and Briefproof checks that every sentence of a request got built. The idea worth keeping is Briefproof's loop: number each sentence of the original request, build with fresh sub-agents, then have a separate checker that has only seen the request (not the plan) test each sentence against a fresh copy of the app and mark it done, partly done or missing.",
+    "tags": [
+      "spec-verification",
+      "context-management",
+      "sub-agents",
+      "agent-testing",
+      "claude-code-plugins"
+    ],
+    "score": 4,
+    "page": "2026-12-13-briefproof-request-checker-seven-repos/",
+    "slug": "briefproof-request-checker-seven-repos",
+    "transcript": true
   }
 ]
