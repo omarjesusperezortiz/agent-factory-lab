@@ -481,5 +481,59 @@
     "page": "2026-12-13-briefproof-request-checker-seven-repos/",
     "slug": "briefproof-request-checker-seven-repos",
     "transcript": true
+  },
+  {
+    "id": "ruE12tnSDI8",
+    "channel": "AI LABS",
+    "date": "2026-12-15",
+    "title": "How To Make Insane 3D Websites With Claude Code (GitHub's #1 Tool)",
+    "summary": "The video argues that Blender, built for humans, is a poor fit for agents: heavy, MCP connections that drop, and visual-only checks that miss broken geometry. It presents Sculpta, an agent-native 3D tool where the agent writes a replayable 'recipe', and the tool measures each part after every step and rolls back any step that breaks the model. The idea worth keeping is that agents need per-step, machine-checkable verification with automatic rollback, not screenshots, plus a saved recipe so later edits don't disturb other parts.",
+    "tags": [
+      "agent-native-tools",
+      "verification-loops",
+      "claude-code",
+      "mcp",
+      "3d-generation"
+    ],
+    "score": 3,
+    "page": null,
+    "slug": "sculpta-agent-native-3d-recipes",
+    "transcript": true
+  },
+  {
+    "id": "uGon_IFPOpc",
+    "channel": "AI LABS",
+    "date": "2026-12-17",
+    "title": "This New Release Just Gave Claude Code Its Own Skydive",
+    "summary": "The video presents Freefall, an open-source macOS voice-driven computer-control app that works with Claude Code and other models, as a free alternative to OpenAI's Skydive. Instead of screenshots it feeds the model the OS accessibility tree, plans several steps at a time, starts executing before the plan finishes streaming, and pauses for approval on risky buttons like send, buy and delete. The idea worth keeping: reading the accessibility tree rather than screenshots is a faster, cheaper way for agents to operate GUIs, with approval gates on irreversible actions.",
+    "tags": [
+      "computer-use",
+      "accessibility-tree",
+      "claude-code",
+      "voice-agents",
+      "human-in-the-loop"
+    ],
+    "score": 3,
+    "page": null,
+    "slug": "freefall-open-source-computer-use-agent",
+    "transcript": true
+  },
+  {
+    "id": "A7DCx2ZTEWg",
+    "channel": "AI LABS",
+    "date": "2026-12-19",
+    "title": "Anthropic Just Released A New Playbook For Using Claude Code",
+    "summary": "Anthropic's Lydia Hallie argues that with current models the leverage has moved from prompting to setup: define 'done' as checks written and committed before the work starts, then enforce it with hooks, a goal command, fresh-context reviewer subagents, hard blocks for irreversible actions, and a tuned auto mode. The idea worth keeping is that anything that must never happen or must always happen should be a mechanical block or stop hook, not a prompt instruction, and long unattended runs need a pre-agreed checklist (done, self-check, permissions, stop condition, human approver).",
+    "tags": [
+      "claude-code",
+      "harness-design",
+      "stop-hooks",
+      "verification-loops",
+      "auto-mode"
+    ],
+    "score": 5,
+    "page": "2026-12-19-claude-code-setup-over-prompting-playbook/",
+    "slug": "claude-code-setup-over-prompting-playbook",
+    "transcript": true
   }
 ]
